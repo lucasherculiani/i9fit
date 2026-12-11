@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TRANSFORM 21 | Desafio de 21 dias de treino e nutrição | i9Treino</title>
+<meta name="description" content="TRANSFORM 21: desafio de 21 dias de treino e nutrição, de 04 a 25 de janeiro de 2027. Treino no app i9Treino, online ou presencial em Marília, nutrição com a nutricionista Érica Debiazi, desafios diários e premiação. Inscrições até 02/01.">
+<meta name="theme-color" content="#08070B">
+<link rel="canonical" href="https://www.i9treino.com.br/transform21/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="TRANSFORM 21 | 21 dias para começar 2027 em movimento">
+<meta property="og:description" content="Treino + nutrição + desafios diários + premiação. Online ou presencial em Marília. De 04 a 25 de janeiro. Inscrições até 02/01.">
+<meta property="og:url" content="https://www.i9treino.com.br/transform21/">
+<meta property="og:image" content="https://www.i9treino.com.br/icon-512.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: página longa de uma coluna. Herói escuro com o "21" gigante e a contagem regressiva,
+   depois dor → pilares → para quem é → como funciona → quem conduz → investimento → cadastro → FAQ.
+   Visual único escuro: preto com vermelho de urgência e roxo de energia. */
+:root {
+  --bg: #08070B;
+  --surface: #121018;
+  --surface-2: #1A1622;
+  --line: #2A2433;
+  --fg: #F6F4F9;
+  --muted: #A49DB0;
+  --red: #FF2D3D;
+  --red-deep: #C20F22;
+  --purple: #8A3DFF;
+  --purple-soft: #B794FF;
+  --display: "Anton", "Impact", "Arial Narrow Bold", sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body);
+  font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; }
+a { color: inherit; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.narrow { max-width: 720px; }
+section { padding-block: 72px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: .01em; line-height: 1.02; text-wrap: balance; margin: 0; text-transform: uppercase; }
+h2 { font-size: clamp(34px, 7vw, 56px); }
+h2 .r { color: var(--red); }
+h2 .p { color: var(--purple-soft); }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--purple-soft); margin: 0 0 14px; }
+.lead { font-size: 18px; color: var(--muted); max-width: 60ch; margin: 18px 0 0; }
+
+/* barra de urgência fixa */
+.topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(90deg, var(--red-deep), var(--red) 55%, #ff4f3a);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.topbar .wrap { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; padding-block: 9px; font-size: 13.5px; font-weight: 700; text-align: center; }
+.topbar a { background: #fff; color: var(--red-deep); text-decoration: none; padding: 4px 12px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+
+/* herói */
+.hero { position: relative; overflow: hidden; padding-block: 56px 72px; isolation: isolate; }
+.hero::before {
+  content: ""; position: absolute; inset: -20% -10% auto auto; width: 70vw; height: 70vw; max-width: 760px; max-height: 760px;
+  background: radial-gradient(circle, rgba(138,61,255,.42), transparent 62%); z-index: -2; filter: blur(10px);
+}
+.hero::after {
+  content: ""; position: absolute; inset: auto auto -30% -20%; width: 70vw; height: 70vw; max-width: 700px; max-height: 700px;
+  background: radial-gradient(circle, rgba(255,45,61,.32), transparent 60%); z-index: -2;
+}
+.hero-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: center; }
+.hero-grid > * { min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.brand img { width: 34px; height: 34px; border-radius: 9px; }
+.title { font-family: var(--display); text-transform: uppercase; line-height: .9; margin: 0; }
+.title .t1 { display: block; font-size: clamp(44px, 12.5vw, 92px); letter-spacing: .01em; white-space: nowrap; }
+.title .t2 { display: block; font-size: clamp(16px, 3.4vw, 22px); font-family: var(--body); font-weight: 800; letter-spacing: .22em; color: var(--red); margin-top: 10px; }
+.hero p.sub { font-size: clamp(17px, 2.6vw, 20px); color: #DDD7E6; max-width: 34ch; margin: 18px 0 0; }
+.dates { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.chip { font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.chip.red { background: rgba(255,45,61,.14); border-color: rgba(255,45,61,.5); color: #FFB3B9; }
+.big21 {
+  font-family: var(--display); font-size: clamp(190px, 38vw, 380px); line-height: .8; text-align: center;
+  background: linear-gradient(170deg, #fff 0%, var(--red) 45%, var(--purple) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 40px rgba(255,45,61,.35)) drop-shadow(0 0 70px rgba(138,61,255,.35));
+  user-select: none;
+}
+
+.countdown { margin-top: 30px; }
+.countdown .label { font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.cd { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); gap: 8px; }
+.cd div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px 8px; text-align: center; }
+.cd b { display: block; font-family: var(--display); font-weight: 400; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cd span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.closed { color: #FFB3B9; font-weight: 700; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  font-family: var(--body); font-weight: 800; font-size: 16px; text-decoration: none; text-transform: uppercase; letter-spacing: .04em;
+  color: #fff; background: var(--red); border: 0; border-radius: 14px; padding: 18px 26px; cursor: pointer;
+  box-shadow: 0 10px 30px rgba(255,45,61,.35), inset 0 -3px 0 rgba(0,0,0,.18);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 14px 38px rgba(255,45,61,.45), inset 0 -3px 0 rgba(0,0,0,.18); }
+.btn:focus-visible, input:focus-visible, select:focus-visible, .opt input:focus-visible + span, summary:focus-visible { outline: 3px solid var(--purple-soft); outline-offset: 3px; }
+.btn.block { width: 100%; }
+.hero .btn { margin-top: 28px; }
+.micro { font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+/* dor */
+.pain { background: var(--surface); border-block: 1px solid var(--line); }
+.pain-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.pain-grid > * { min-width: 0; }
+.cycle { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.cycle li { display: grid; grid-template-columns: 104px 1fr; gap: 14px; align-items: baseline; padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); }
+.cycle li b { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--muted); text-transform: uppercase; }
+.cycle li:last-child { border-color: rgba(255,45,61,.5); }
+.cycle li:last-child b { color: var(--red); }
+.pain p strong { color: var(--fg); }
+
+/* pilares */
+.pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 40px; }
+.pillar { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 20px 24px; overflow: hidden; min-width: 0; }
+.pillar .n { font-family: var(--display); font-size: 54px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--purple); }
+.pillar h3 { font-size: 24px; margin: 14px 0 8px; }
+.pillar p { margin: 0; color: var(--muted); font-size: 15px; }
+.pillar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--purple)); }
+
+/* para quem é */
+.fit { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 36px; }
+.fit > div { border-radius: 18px; padding: 24px; min-width: 0; }
+.fit .yes { background: linear-gradient(160deg, rgba(138,61,255,.18), rgba(138,61,255,.04)); border: 1px solid rgba(138,61,255,.4); }
+.fit .no { background: var(--surface); border: 1px solid var(--line); }
+.fit h3 { font-size: 22px; margin-bottom: 14px; }
+.fit ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.fit li { padding-left: 28px; position: relative; }
+.fit .yes li::before { content: "✓"; position: absolute; left: 0; color: var(--purple-soft); font-weight: 800; }
+.fit .no li::before { content: "✕"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+
+/* linha do tempo */
+.timeline { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; position: relative; }
+.timeline::before { content: ""; position: absolute; top: 27px; left: 6%; right: 6%; height: 2px; background: linear-gradient(90deg, var(--red), var(--purple)); }
+.timeline li { position: relative; padding: 0 12px; text-align: center; min-width: 0; }
+.timeline .d { position: relative; display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--bg); border: 2px solid var(--purple); font-family: var(--display); font-size: 17px; }
+.timeline li:first-child .d { border-color: var(--red); color: var(--red); }
+.timeline h3 { font-size: 20px; margin: 14px 0 6px; }
+.timeline p { margin: 0; font-size: 14.5px; color: var(--muted); }
+
+/* quem conduz */
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 36px; }
+.who > div { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 24px; min-width: 0; }
+.who .tag { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--purple-soft); margin-bottom: 10px; }
+.who h3 { font-size: 26px; margin-bottom: 8px; }
+.who p { margin: 0; color: var(--muted); }
+.who .handle { margin-top: 12px; font-weight: 700; color: var(--fg); font-size: 14px; }
+
+/* investimento */
+.price-card {
+  margin-top: 36px; border-radius: 22px; padding: 34px 28px; text-align: center; position: relative; overflow: hidden;
+  background: radial-gradient(120% 120% at 50% 0%, rgba(255,45,61,.22), transparent 55%), var(--surface);
+  border: 1px solid rgba(255,45,61,.45);
+}
+.price-card .from { font-size: 14px; color: var(--muted); font-weight: 600; }
+.price-card .val { font-family: var(--display); font-size: clamp(64px, 14vw, 96px); line-height: 1; margin: 6px 0; }
+.price-card .val small { font-size: .4em; vertical-align: top; margin-right: 4px; }
+.price-card .once { font-size: 14px; color: var(--muted); }
+.special { margin: 22px auto 0; max-width: 520px; padding: 16px 18px; border-radius: 14px; background: rgba(138,61,255,.14); border: 1px dashed rgba(183,148,255,.6); font-size: 15px; }
+.special b { color: var(--purple-soft); }
+.price-card ul { list-style: none; padding: 0; margin: 24px auto 26px; display: grid; gap: 8px; max-width: 420px; text-align: left; }
+.price-card li { padding-left: 26px; position: relative; font-size: 15px; }
+.price-card li::before { content: "✓"; position: absolute; left: 0; color: var(--red); font-weight: 800; }
+
+/* formulário */
+.form-sec { background: linear-gradient(180deg, var(--bg), #120A1D); }
+form { margin-top: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; display: grid; gap: 18px; }
+.field { display: grid; gap: 7px; min-width: 0; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+label, legend { font-size: 13.5px; font-weight: 700; color: #DDD7E6; }
+input[type=text], input[type=tel], select {
+  width: 100%; font: inherit; font-size: 16px; color: var(--fg); background: var(--bg); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 14px; appearance: none;
+}
+select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 36px; }
+input::placeholder { color: #6E6779; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt { position: relative; }
+.opt input { position: absolute; opacity: 0; inset: 0; }
+.opt span { display: block; height: 100%; padding: 14px 14px 14px 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-weight: 600; font-size: 15px; position: relative; }
+.opt span small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.opt span::before { content: ""; position: absolute; left: 14px; top: 16px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
+.opt input:checked + span { border-color: var(--red); background: rgba(255,45,61,.1); }
+.opt input:checked + span::before { border-color: var(--red); background: radial-gradient(circle, var(--red) 45%, transparent 50%); }
+.sub-q[hidden] { display: none !important; }
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: var(--muted); }
+.consent input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--red); flex: none; }
+.err { color: #FF8C96; font-size: 13.5px; font-weight: 600; min-height: 1em; margin: 0; }
+.done { display: none; text-align: center; padding: 30px 22px; border-radius: 22px; margin-top: 30px; background: rgba(138,61,255,.12); border: 1px solid rgba(138,61,255,.45); }
+.done.show { display: block; }
+.done h3 { font-size: 30px; margin-bottom: 10px; }
+.done p { color: #DDD7E6; margin: 0 0 18px; }
+
+/* faq */
+.faq { margin-top: 30px; display: grid; gap: 10px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; }
+summary { cursor: pointer; list-style: none; padding: 17px 30px 17px 0; font-weight: 700; position: relative; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; position: absolute; right: 0; top: 13px; font-size: 22px; color: var(--red); transition: transform .2s ease; }
+details[open] summary::after { transform: rotate(45deg); }
+details p { margin: 0 0 18px; color: var(--muted); }
+
+footer { border-top: 1px solid var(--line); padding-block: 34px calc(34px + env(safe-area-inset-bottom, 0px)); color: var(--muted); font-size: 13.5px; }
+footer .wrap { display: flex; gap: 16px; justify-content: space-between; flex-wrap: wrap; }
+footer a { color: var(--fg); }
+
+.wa-float {
+  position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30;
+  width: 56px; height: 56px; border-radius: 50%; background: #25D366; display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+.wa-float svg { width: 30px; height: 30px; fill: #fff; }
+
+@media (max-width: 860px) {
+  .hero-grid, .pain-grid { grid-template-columns: 1fr; }
+  .big21 { order: -1; font-size: clamp(150px, 46vw, 240px); text-align: left; margin-bottom: -8px; }
+  .pillars { grid-template-columns: 1fr 1fr; }
+  .fit, .who { grid-template-columns: 1fr; }
+  .timeline { grid-template-columns: 1fr; gap: 22px; }
+  .timeline::before { top: 0; bottom: 0; left: 27px; right: auto; width: 2px; height: auto; background: linear-gradient(180deg, var(--red), var(--purple)); }
+  .timeline li { display: grid; grid-template-columns: 56px 1fr; gap: 16px; text-align: left; padding: 0; align-items: start; }
+  .timeline h3 { margin-top: 4px; }
+}
+@media (max-width: 520px) {
+  section { padding-block: 56px; }
+  .pillars { grid-template-columns: 1fr; }
+  .row, .opts { grid-template-columns: 1fr; }
+  form { padding: 20px; }
+  .cd b { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn, summary::after { transition: none; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <span id="topMsg">Inscrições abertas até 02/01 · começa dia 04 de janeiro</span>
+    <a href="#inscricao">Quero me inscrever</a>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="brand"><img src="/icon-192.png" alt="" width="34" height="34">i9Treino apresenta</div>
+      <h1 class="title"><span class="t1">Transform 21</span><span class="t2">Desafio de 21 dias</span></h1>
+      <p class="sub">Treino, nutrição e desafios diários para começar 2027 em movimento. Online, de qualquer cidade, ou presencial em Marília.</p>
+      <div class="dates">
+        <span class="chip red">04 a 25 de janeiro</span>
+        <span class="chip">Treino no app i9Treino</span>
+        <span class="chip">Nutri Érica Debiazi</span>
+      </div>
+      <div class="countdown" aria-live="polite">
+        <div class="label" id="cdLabel">As inscrições fecham em</div>
+        <div class="cd" id="cd">
+          <div><b id="cdD">--</b><span>dias</span></div>
+          <div><b id="cdH">--</b><span>horas</span></div>
+          <div><b id="cdM">--</b><span>min</span></div>
+          <div><b id="cdS">--</b><span>seg</span></div>
+        </div>
+      </div>
+      <a class="btn" href="#inscricao">Quero entrar no Transform 21 →</a>
+      <p class="micro">Inscrições até 02/01. Grupo de boas-vindas no dia 03/01.</p>
+    </div>
+    <div class="big21" aria-hidden="true">21</div>
+  </div>
+</header>
+
+<section class="pain">
+  <div class="wrap pain-grid">
+    <div>
+      <p class="eyebrow">Todo ano é igual?</p>
+      <h2>Janeiro começa <span class="r">cheio de promessa.</span> Fevereiro chega sem nada.</h2>
+    </div>
+    <div>
+      <ul class="cycle">
+        <li><b>Jan</b><span>Roupa nova, app novo, "agora vai".</span></li>
+        <li><b>Semana 2</b><span>A rotina aperta e o treino vira "amanhã".</span></li>
+        <li><b>Semana 3</b><span>Sem plano e sem ninguém cobrando, a motivação acaba.</span></li>
+        <li><b>Fev</b><span>De volta ao ponto de partida. E a culpa de novo.</span></li>
+      </ul>
+      <p style="margin-top:22px;color:var(--muted)">O problema quase nunca é força de vontade. É começar <strong>sem plano, sem orientação e sozinho</strong>. O TRANSFORM 21 resolve exatamente essas três coisas.</p>
+    </div>
+  </div>
+</section>
+
+<section id="o-que-e">
+  <div class="wrap">
+    <p class="eyebrow">O que você recebe</p>
+    <h2>4 pilares. <span class="p">21 dias.</span> Um começo de verdade.</h2>
+    <div class="pillars">
+      <article class="pillar">
+        <div class="n">01</div>
+        <h3>Treino no app</h3>
+        <p>Protocolo de 21 dias no app i9Treino, com vídeos dos exercícios. Online em casa ou presencial em Marília.</p>
+      </article>
+      <article class="pillar">
+        <div class="n">02</div>
+        <h3>Nutrição</h3>
+        <p>Orientação nutricional com a nutricionista comportamental Érica Debiazi. Sem dieta da moda, sem terrorismo.</p>
+      </article>
+      <article class="pillar">
+        <div class="n">03</div>
+        <h3>Desafios diários</h3>
+        <p>Um desafio por dia no grupo, com acompanhamento e gente caminhando junto até o dia 25.</p>
+      </article>
+      <article class="pillar">
+        <div class="n">04</div>
+        <h3>Premiação</h3>
+        <p>Os destaques do desafio são premiados no encerramento. Evolução conta mais que o ponto de partida.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <p class="eyebrow">Para quem é</p>
+    <h2>Feito para quem quer <span class="r">começar</span>, não para quem já chegou.</h2>
+    <div class="fit">
+      <div class="yes">
+        <h3>É para você se</h3>
+        <ul>
+          <li>Está parado(a) e quer sair do zero com segurança.</li>
+          <li>Já treinou, parou e quer retomar com um plano.</li>
+          <li>Quer emagrecer e ganhar disposição sem dieta da moda.</li>
+          <li>Tem receio de academia e prefere treinar em casa.</li>
+          <li>Precisa de constância e de alguém acompanhando.</li>
+        </ul>
+      </div>
+      <div class="no">
+        <h3>Não é para você se</h3>
+        <ul>
+          <li>Procura resultado milagroso em 21 dias.</li>
+          <li>Quer dieta restritiva e "detox".</li>
+          <li>Não vai abrir o app nem o grupo.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pain" id="como-funciona">
+  <div class="wrap">
+    <p class="eyebrow">Como funciona</p>
+    <h2>Do cadastro ao <span class="p">dia 25</span>.</h2>
+    <ol class="timeline">
+      <li><span class="d">02/01</span><div><h3>Inscrição</h3><p>Cadastro nesta página até 02/01. O valor e o link de pagamento chegam no seu WhatsApp.</p></div></li>
+      <li><span class="d">03/01</span><div><h3>Boas-vindas</h3><p>Você entra no grupo e recebe todas as orientações para começar.</p></div></li>
+      <li><span class="d">04/01</span><div><h3>Dia 1</h3><p>Treino liberado no app, primeiro desafio no grupo. Começou.</p></div></li>
+      <li><span class="d">25/01</span><div><h3>Encerramento</h3><p>Fechamento do desafio e premiação dos destaques.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="eyebrow">Quem conduz</p>
+    <h2>Treino e nutrição <span class="r">no mesmo plano.</span></h2>
+    <div class="who">
+      <div>
+        <span class="tag">Treino</span>
+        <h3>Equipe i9Treino</h3>
+        <p>Profissionais de Educação Física responsáveis pelos protocolos do app i9Treino, com atendimento online e presencial em Marília/SP.</p>
+        <p class="handle">@lucasherculiani · i9treino.com.br</p>
+      </div>
+      <div>
+        <span class="tag">Nutrição</span>
+        <h3>Érica Debiazi</h3>
+        <p>Nutricionista comportamental (CRN-3 21416). Trabalha a relação com a comida sem terrorismo nutricional, para o resultado continuar depois do desafio.</p>
+        <p class="handle">@nutri_erica</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pain" id="investimento">
+  <div class="wrap narrow">
+    <p class="eyebrow">Investimento</p>
+    <h2>21 dias de treino + nutrição + <span class="p">desafios</span>.</h2>
+    <div class="price-card">
+      <div class="from">Inscrição única</div>
+      <div class="val"><small>R$</small>160</div>
+      <div class="once">para os 21 dias do desafio</div>
+      <div class="special">Já é <b>aluno(a) i9Treino</b> ou <b>paciente da nutri Érica</b>? Você tem condição especial. Escolha "Já sou aluno(a) ou paciente" no cadastro e receba o seu valor no WhatsApp.</div>
+      <ul>
+        <li>Protocolo de 21 dias no app i9Treino</li>
+        <li>Orientação nutricional com a Érica Debiazi</li>
+        <li>Grupo com desafios diários</li>
+        <li>Premiação para os destaques</li>
+        <li>Online ou presencial em Marília</li>
+      </ul>
+      <a class="btn block" href="#inscricao">Fazer meu cadastro →</a>
+    </div>
+  </div>
+</section>
+
+<section class="form-sec" id="inscricao">
+  <div class="wrap narrow">
+    <p class="eyebrow">Inscrição</p>
+    <h2>Garanta seu lugar no <span class="r">Transform 21</span>.</h2>
+    <p class="lead">Preencha em 1 minuto. Ao enviar, o WhatsApp abre com seus dados prontos: é só tocar em enviar para receber o valor e o link de pagamento.</p>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="nome">Nome completo</label>
+        <input type="text" id="nome" name="nome" autocomplete="name" placeholder="Seu nome" required>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="whats">WhatsApp com DDD</label>
+          <input type="tel" id="whats" name="whats" autocomplete="tel" inputmode="tel" placeholder="(14) 99999-9999" required>
+        </div>
+        <div class="field">
+          <label for="cidade">Cidade</label>
+          <input type="text" id="cidade" name="cidade" autocomplete="address-level2" placeholder="Ex.: Marília/SP" required>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Você já faz parte?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="perfil" id="perfil-aluno" value="aluno"><span>Já sou aluno(a) ou paciente<small>Condição especial</small></span></label>
+          <label class="opt"><input type="radio" name="perfil" id="perfil-novo" value="novo"><span>Quero fazer parte<small>Primeira vez com a gente</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="field sub-q" id="vinculoWrap" hidden>
+        <label for="vinculo">Você é</label>
+        <select id="vinculo" name="vinculo">
+          <option value="Aluno(a) i9Treino">Aluno(a) i9Treino</option>
+          <option value="Paciente da nutri Érica">Paciente da nutri Érica</option>
+          <option value="Aluno(a) i9Treino e paciente da nutri Érica">Os dois</option>
+        </select>
+      </div>
+
+      <fieldset>
+        <legend>Como você quer participar?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="modalidade" id="mod-online" value="Online"><span>Online<small>De qualquer cidade, pelo app</small></span></label>
+          <label class="opt"><input type="radio" name="modalidade" id="mod-presencial" value="Presencial em Marília"><span>Presencial<small>Em Marília/SP</small></span></label>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="objetivo">Seu principal objetivo</label>
+        <select id="objetivo" name="objetivo">
+          <option value="Emagrecer com saúde">Emagrecer com saúde</option>
+          <option value="Ganhar força e condicionamento">Ganhar força e condicionamento</option>
+          <option value="Criar rotina e constância">Criar rotina e constância</option>
+          <option value="Saúde e longevidade">Saúde e longevidade</option>
+        </select>
+      </div>
+
+      <label class="consent" for="consent"><input type="checkbox" id="consent"> Autorizo o contato pelo WhatsApp para receber o valor e o link de pagamento do TRANSFORM 21.</label>
+      <p class="err" id="err" role="alert"></p>
+      <button class="btn block" type="submit" id="submitBtn">Enviar cadastro pelo WhatsApp →</button>
+    </form>
+
+    <div class="done" id="done">
+      <h3>Quase lá!</h3>
+      <p>Se o WhatsApp não abriu sozinho, toque no botão abaixo e envie a mensagem. O valor e o link de pagamento chegam por lá.</p>
+      <a class="btn" id="waLink" href="https://wa.me/5514991042051" target="_blank" rel="noopener">Abrir WhatsApp</a>
+    </div>
+  </div>
+</section>
+
+<section id="duvidas">
+  <div class="wrap narrow">
+    <p class="eyebrow">Dúvidas frequentes</p>
+    <h2>Perguntas <span class="p">antes de entrar</span>.</h2>
+    <div class="faq">
+      <details><summary>Nunca treinei. Consigo acompanhar?</summary><p>Sim. O TRANSFORM 21 foi pensado para quem está começando ou recomeçando. O treino tem progressão e os exercícios têm vídeo no app.</p></details>
+      <details><summary>Não tenho academia. Dá para participar?</summary><p>Dá. Na modalidade online você treina em casa, pelo app i9Treino. Quem é de Marília pode escolher o presencial.</p></details>
+      <details><summary>Sou de outra cidade. Posso entrar?</summary><p>Pode. O treino é no app, a nutrição e os desafios acontecem no grupo. Você participa de onde estiver.</p></details>
+      <details><summary>Vou ter que fazer dieta restritiva?</summary><p>Não. A orientação nutricional é comportamental, com a nutricionista Érica Debiazi: sem dieta da moda, sem detox e sem terrorismo nutricional.</p></details>
+      <details><summary>Como funciona o pagamento?</summary><p>Depois do cadastro, você recebe no WhatsApp o valor da sua inscrição e o link de pagamento. A vaga é confirmada após o pagamento.</p></details>
+      <details><summary>Como funciona a premiação?</summary><p>Os destaques do desafio são premiados no encerramento, dia 25/01. Os critérios e os prêmios são apresentados no grupo de boas-vindas, dia 03/01.</p></details>
+      <details><summary>Tenho lesão ou alguma condição de saúde. Posso participar?</summary><p>Conte no WhatsApp ao fazer a inscrição para o treino ser adaptado. Em caso de condição de saúde, converse também com o seu médico antes de começar.</p></details>
+      <details><summary>Até quando posso me inscrever?</summary><p>Até 02/01. No dia 03/01 o grupo é aberto e no dia 04/01 o desafio começa.</p></details>
+    </div>
+    <p style="margin-top:34px;text-align:center"><a class="btn" href="#inscricao">Quero me inscrever →</a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>TRANSFORM 21 · i9Treino · Marília/SP</span>
+    <span>WhatsApp <a href="https://wa.me/5514991042051" target="_blank" rel="noopener">(14) 99104-2051</a> · <a href="https://www.instagram.com/lucasherculiani/" target="_blank" rel="noopener">@lucasherculiani</a> · <a href="https://www.instagram.com/nutri_erica/" target="_blank" rel="noopener">@nutri_erica</a></span>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/5514991042051?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20TRANSFORM%2021." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8.7 3 15.8c0 2.3.6 4.5 1.8 6.5L3 29l6.9-1.8c1.9 1 4 1.6 6.1 1.6 7.2 0 13-5.7 13-12.9C29 8.7 23.2 3 16 3zm0 23.5c-1.9 0-3.8-.5-5.5-1.5l-.4-.2-4.1 1.1 1.1-4-.3-.4c-1.1-1.7-1.6-3.6-1.6-5.6 0-5.9 4.9-10.7 10.8-10.7S26.8 10 26.8 15.8 21.9 26.5 16 26.5zm5.9-8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.4.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.1 1.4 3.4c.2.2 2.3 3.5 5.6 4.9.8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.6-.4z"/></svg>
+</a>
+
+<script>
+(function () {
+  'use strict';
+  var NUMERO = '5514991042051';
+  var PRAZO = new Date('2027-01-02T23:59:59-03:00').getTime();
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+
+  // contagem regressiva até o fim das inscrições
+  function tick() {
+    var diff = PRAZO - Date.now();
+    if (diff <= 0) {
+      $('cdLabel').innerHTML = '<span class="closed">Inscrições encerradas</span>';
+      $('cd').hidden = true;
+      $('topMsg').textContent = 'Inscrições encerradas · fale no WhatsApp para entrar na lista da próxima turma';
+      $('submitBtn').textContent = 'Entrar na lista da próxima turma →';
+      return;
+    }
+    var s = Math.floor(diff / 1000);
+    $('cdD').textContent = pad(Math.floor(s / 86400));
+    $('cdH').textContent = pad(Math.floor(s % 86400 / 3600));
+    $('cdM').textContent = pad(Math.floor(s % 3600 / 60));
+    $('cdS').textContent = pad(s % 60);
+    var dias = Math.ceil(diff / 86400000);
+    if (diff < 86400000) $('topMsg').textContent = 'Último dia de inscrição · fecha hoje às 23h59';
+    else if (dias <= 3) $('topMsg').textContent = 'Faltam ' + dias + ' dias para fechar as inscrições · começa dia 04/01';
+    setTimeout(tick, 1000);
+  }
+  tick();
+
+  // máscara do WhatsApp
+  var whats = $('whats');
+  whats.addEventListener('input', function () {
+    var d = whats.value.replace(/\D/g, '').slice(0, 11);
+    var out = d;
+    if (d.length > 2) out = '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    if (d.length > 7) out = '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    whats.value = out;
+  });
+
+  // pergunta extra para quem já é aluno ou paciente
+  document.querySelectorAll('input[name=perfil]').forEach(function (r) {
+    r.addEventListener('change', function () { $('vinculoWrap').hidden = $('perfil-aluno').checked ? false : true; });
+  });
+
+  function val(name) { var el = document.querySelector('input[name=' + name + ']:checked'); return el ? el.value : ''; }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = $('err');
+    var nome = $('nome').value.trim();
+    var tel = $('whats').value.replace(/\D/g, '');
+    var cidade = $('cidade').value.trim();
+    var perfil = val('perfil');
+    var modalidade = val('modalidade');
+    if (nome.length < 3) { err.textContent = 'Escreva seu nome completo.'; $('nome').focus(); return; }
+    if (tel.length < 10) { err.textContent = 'Confira o WhatsApp: use DDD + número.'; $('whats').focus(); return; }
+    if (!cidade) { err.textContent = 'Informe sua cidade.'; $('cidade').focus(); return; }
+    if (!perfil) { err.textContent = 'Escolha se você já é aluno(a)/paciente ou se quer fazer parte.'; return; }
+    if (!modalidade) { err.textContent = 'Escolha se vai participar online ou presencial.'; return; }
+    if (!$('consent').checked) { err.textContent = 'Marque a autorização de contato pelo WhatsApp.'; return; }
+    err.textContent = '';
+
+    var aberto = PRAZO - Date.now() > 0;
+    var linhas = [
+      aberto ? 'Olá! Quero me inscrever no TRANSFORM 21.' : 'Olá! Quero entrar na lista da próxima turma do TRANSFORM 21.',
+      '',
+      'Nome: ' + nome,
+      'WhatsApp: ' + $('whats').value,
+      'Cidade: ' + cidade,
+      'Perfil: ' + (perfil === 'aluno' ? 'Já sou ' + $('vinculo').value : 'Quero fazer parte'),
+      'Modalidade: ' + modalidade,
+      'Objetivo: ' + $('objetivo').value
+    ];
+    var url = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(linhas.join('\n'));
+    $('waLink').href = url;
+    $('form').style.display = 'none';
+    $('done').classList.add('show');
+    $('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.location.href = url;
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,7 +1,16 @@
 {
-  "versao": "2026-11-20T15:40:23.775Z",
+  "versao": "2026-12-11T21:01:04.000Z",
   "endereco": "https://www.i9treino.com.br/calendario/",
   "clientes": [
+    {
+      "slug": "transform21",
+      "cliente": "Lucas Herculiani · TRANSFORM 21",
+      "instagram": "@lucasherculiani",
+      "ano": 2026,
+      "mes": 12,
+      "mesNome": "dezembro",
+      "posts": 16
+    },
     {
       "slug": "quiropraxia",
       "cliente": "Évora de Souza | Quiropraxia",
