@@ -932,7 +932,7 @@ let __firebaseReady = false;
 let __salvandoFirebase = false;
 let __saveRequested = false;
 let __lastSyncedStorage = null;
-const I9_BUILD = "2026-11-21-novo-visual-v13";
+const I9_BUILD = "2026-12-16-carga-entre-semanas-v14";
 
 function __safeDocId(id){
   return encodeURIComponent(String(id || (Date.now().toString(36)+Math.random().toString(36).slice(2))));
@@ -2042,10 +2042,13 @@ function openDia(id){
   var list=document.getElementById('exercicios-list');
   if(!exs.length){list.innerHTML='<div class="empty-state"><div>&#128170;</div><p>Nenhum exercicio.</p></div>';atualizarProgressoTreino();showView('view-treino');return;}
   var pesos=getPesos();
+  var cargaAnt=__mapaCargaAnterior(d,pesos,nick,dia);
   var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   list.innerHTML=exs.map(function(ex,i){
     var key=nick+'__'+ex.id;
-    var ultimo=pesos[key]!==undefined?pesos[key]:'';
+    var proprio=pesos[key]!==undefined&&pesos[key]!=='';
+    var ant=cargaAnt(ex);
+    var ultimo=proprio?pesos[key]:(ant?ant.valor:'');
     var exFeito=localStorage.getItem(nick+'__ex__'+ex.id+'__'+id)==='1';
     var musc=ex.tipo!=='func';
     var resumo=musc&&ex.series?(ex.series+' × '+(ex.reps||'--')):(ex.prescricao?(function(l){l=l.replace(/:$/,'');return l.length>52?l.slice(0,50).replace(/\s+\S*$/,'')+'…':l;})(String(ex.prescricao).split('\n')[0]):'');
@@ -2072,7 +2075,7 @@ function openDia(id){
       +'<input class="peso-input" id="pi'+i+'" type="number" inputmode="decimal" min="0" step="0.5" value="'+ultimo+'" placeholder="0" oninput="salvarPeso(\''+nick+'\',\''+ex.id+'\',this.value)">'
       +'<button type="button" class="peso-btn" aria-label="Aumentar carga" onclick="ajustarPeso(\'pi'+i+'\',1,\''+nick+'\',\''+ex.id+'\')">+</button>'
       +'<span class="peso-unit">kg</span>'
-      +'</div>'+(ultimo!==''?'<span class="peso-sugerido">último: '+ultimo+' kg</span>':'')+'</div>'
+      +'</div>'+(ant&&(!proprio||String(ant.valor)!==String(pesos[key]))?'<span class="peso-sugerido">'+(proprio?'':'repetindo ')+'semana '+ant.semana+': '+ant.valor+' kg</span>':'')+'</div>'
       +'<button type="button" class="btn-feito" onclick="'+acao+'">Marcar como feito</button>'
       +'</div></div>';
   }).join('');
@@ -2129,6 +2132,29 @@ async function toggleConcluirDia(){
   }
 }
 
+// Carga do mesmo exercicio em outra semana do protocolo (ex.: Leg press da semana 1 aparece na semana 4).
+// Usa a ultima semana anterior com carga; se nao houver, a mais proxima depois.
+function __normEx(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').replace(/\bsentada\b/g,'sentado').trim();}
+function __mapaCargaAnterior(d,pesos,nick,diaAtual){
+  var semPorId={};d.semanas.forEach(function(s){semPorId[s.id]=s;});
+  var diaPorId={};d.dias.forEach(function(x){diaPorId[x.id]=x;});
+  var semAtual=semPorId[diaAtual.semanaId]||{};
+  var porNome={};
+  d.exercicios.forEach(function(e){
+    var v=pesos[nick+'__'+e.id];if(v===undefined||v==='')return;
+    var di=diaPorId[e.diaId];if(!di)return;var se=semPorId[di.semanaId];if(!se||se.protocoloId!==semAtual.protocoloId)return;
+    var k=__normEx(e.nome);(porNome[k]=porNome[k]||[]).push({id:e.id,valor:v,semana:se.num,pos:(Number(se.num)||0)*1e6+(Number(di.ordem)||0)*1e3+(Number(e.ordem)||0)});
+  });
+  var posDia=(Number(semAtual.num)||0)*1e6+(Number(diaAtual.ordem)||0)*1e3;
+  return function(ex){
+    var lista=(porNome[__normEx(ex.nome)]||[]).filter(function(c){return c.id!==ex.id;});
+    if(!lista.length)return null;
+    var pos=posDia+(Number(ex.ordem)||0);
+    var antes=lista.filter(function(c){return c.pos<pos;}).sort(function(a,b){return b.pos-a.pos;});
+    if(antes.length)return antes[0];
+    return lista.sort(function(a,b){return a.pos-b.pos;})[0];
+  };
+}
 function ajustarPeso(inputId,delta,nick,exId){
   var input=document.getElementById(inputId);
   var novo=Math.max(0,(parseFloat(input.value)||0)+delta);
