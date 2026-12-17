@@ -456,6 +456,17 @@ footer a { color: var(--fg); }
         </div>
       </fieldset>
 
+      <div class="row">
+        <div class="field">
+          <label for="idade">Idade</label>
+          <input type="text" id="idade" name="idade" inputmode="numeric" maxlength="3" placeholder="Ex.: 42">
+        </div>
+        <div class="field">
+          <label for="limitacao">Tem alguma dor, lesão ou limitação?</label>
+          <input type="text" id="limitacao" name="limitacao" placeholder="Se não tiver, deixe em branco">
+        </div>
+      </div>
+
       <div class="field">
         <label for="objetivo">Seu principal objetivo</label>
         <select id="objetivo" name="objetivo">
@@ -499,7 +510,7 @@ footer a { color: var(--fg); }
 
 <footer>
   <div class="wrap">
-    <span>TRANSFORM 21 · i9Treino · Marília/SP</span>
+    <span>TRANSFORM 21 · i9Treino · Marília/SP · <a href="./acesso/">Área do participante</a></span>
     <span>WhatsApp <a href="https://wa.me/5514991042051" target="_blank" rel="noopener">(14) 99104-2051</a> · <a href="https://www.instagram.com/lucasherculiani/" target="_blank" rel="noopener">@lucasherculiani</a> · <a href="https://www.instagram.com/nutri_erica/" target="_blank" rel="noopener">@nutri_erica</a></span>
   </div>
 </footer>
@@ -568,8 +579,11 @@ footer a { color: var(--fg); }
     if (!cidade) { err.textContent = 'Informe sua cidade.'; $('cidade').focus(); return; }
     if (!perfil) { err.textContent = 'Escolha se você já é aluno(a)/paciente ou se quer fazer parte.'; return; }
     if (!modalidade) { err.textContent = 'Escolha se vai participar online ou presencial.'; return; }
+    var idade = parseInt($('idade').value, 10);
+    if (!idade || idade < 12 || idade > 100) { err.textContent = 'Informe sua idade.'; $('idade').focus(); return; }
     if (!$('consent').checked) { err.textContent = 'Marque a autorização de contato pelo WhatsApp.'; return; }
     err.textContent = '';
+    var limitacao = $('limitacao').value.trim();
 
     var aberto = PRAZO - Date.now() > 0;
     var linhas = [
@@ -580,16 +594,37 @@ footer a { color: var(--fg); }
       'Cidade: ' + cidade,
       'Perfil: ' + (perfil === 'aluno' ? 'Já sou ' + $('vinculo').value : 'Quero fazer parte'),
       'Modalidade: ' + modalidade,
+      'Idade: ' + idade,
+      'Limitação: ' + (limitacao || 'nenhuma'),
       'Objetivo: ' + $('objetivo').value
     ];
     var url = 'https://wa.me/' + NUMERO + '?text=' + encodeURIComponent(linhas.join('\n'));
     $('waLink').href = url;
-    $('form').style.display = 'none';
-    $('done').classList.add('show');
-    $('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.location.href = url;
+    $('submitBtn').disabled = true;
+    $('submitBtn').textContent = 'Enviando…';
+    var cadastro = {
+      nome: nome, whatsapp: tel, cidade: cidade, idade: idade, limitacao: limitacao,
+      perfil: perfil, vinculo: perfil === 'aluno' ? $('vinculo').value : '',
+      modalidade: modalidade, objetivo: $('objetivo').value,
+      status: aberto ? 'inscrito' : 'lista-espera', origem: 'pagina'
+    };
+    // grava o cadastro no painel da equipe; se demorar, segue para o WhatsApp mesmo assim
+    var salvar = window.t21Cadastrar ? window.t21Cadastrar(cadastro) : Promise.resolve();
+    var limite = new Promise(function (r) { setTimeout(r, 3000); });
+    Promise.race([salvar, limite]).catch(function () {}).then(function () {
+      $('form').style.display = 'none';
+      $('done').classList.add('show');
+      $('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      window.location.href = url;
+    });
   });
 })();
+</script>
+<script type="module">
+import { salvarParticipante, sugerirCategoria } from "./assets/t21.js";
+window.t21Cadastrar = function (c) {
+  return salvarParticipante(Object.assign({}, c, { categoriaSugerida: sugerirCategoria(c.idade, c.limitacao) }));
+};
 </script>
 </body>
 </html>

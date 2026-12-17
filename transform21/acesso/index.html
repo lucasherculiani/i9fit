@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08070B">
+<title>TRANSFORM 21 | Área do participante</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/t21.css">
+<style>
+  .hero-day { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .task { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; }
+  .task .t { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--purple-soft); }
+  .task h3 { margin: 4px 0 6px; font-size: 22px; }
+  .task p { margin: 0; color: var(--muted); }
+  .task.done { border-color: rgba(61,220,151,.45); background: linear-gradient(160deg, rgba(61,220,151,.08), var(--surface)); }
+  .break { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .break li { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .break li:last-child { border: 0; padding: 0; font-weight: 800; }
+  .break li span:last-child { font-variant-numeric: tabular-nums; }
+  .avt th:first-child, .avt td:first-child { min-width: 150px; }
+  .avt input { width: 92px; text-align: right; padding: 8px 10px; }
+  .me { background: rgba(255,45,61,.08); }
+  .rules h3 { margin: 18px 0 8px; }
+  .rules p, .rules li { color: #DDD7E6; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  @media (max-width: 560px) { .task { grid-template-columns: 1fr; } .task .btn { width: 100%; } .avt input { width: 68px; } .avt th, .avt td { padding: 9px 8px; } .avt th:first-child, .avt td:first-child { min-width: 118px; } }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <div class="big">Transform <b>21</b></div>
+    <p class="muted" style="margin:0">Área do participante. Digite o código de acesso que você recebeu no WhatsApp.</p>
+    <label class="lb" for="codigo">Código de acesso
+      <input class="inp" id="codigo" placeholder="T21-XXXXXX" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;font-size:18px;letter-spacing:.06em">
+    </label>
+    <button class="btn block" type="submit" id="gateBtn">Entrar</button>
+    <p class="err" id="gateErr" role="alert"></p>
+    <p class="small muted" style="margin:0">Ainda não é participante? <a href="../">Conheça o TRANSFORM 21</a>. Perdeu o código? <a id="gateWa" href="#" target="_blank" rel="noopener">Fale no WhatsApp</a>.</p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="../">Transform <b>21</b></a>
+      <div class="who"><span id="whoName"></span><button class="btn ghost sm" id="sair" type="button">Sair</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" id="tab-hoje" data-tab="hoje" aria-selected="true">Hoje</button>
+      <button class="tab" role="tab" id="tab-dias" data-tab="dias" aria-selected="false">Meus 21 dias</button>
+      <button class="tab" role="tab" id="tab-testes" data-tab="testes" aria-selected="false">Testes</button>
+      <button class="tab" role="tab" id="tab-ranking" data-tab="ranking" aria-selected="false">Ranking</button>
+      <button class="tab" role="tab" id="tab-regras" data-tab="regras" aria-selected="false">Regras</button>
+    </div>
+    <section class="mt" id="view"></section>
+  </main>
+</div>
+
+<script type="module">
+import * as T from "../assets/t21.js";
+const $ = id => document.getElementById(id);
+const S = { cfg: null, p: null, checks: [], tab: "hoje", rank: null, rankCat: "todas" };
+let ticker = null;
+
+function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+function lembrar(c) { try { c ? localStorage.setItem("t21-codigo", c) : localStorage.removeItem("t21-codigo"); } catch (e) {} }
+function lembrado() { try { return localStorage.getItem("t21-codigo") || ""; } catch (e) { return ""; } }
+
+$("gateWa").href = T.waLink(T.WHATS, "Olá! Sou participante do TRANSFORM 21 e preciso do meu código de acesso.");
+
+async function entrar(codigo) {
+  const c = T.normCodigo(codigo);
+  $("gateErr").textContent = "";
+  if (c.length < 10) { $("gateErr").textContent = "Digite o código completo, por exemplo T21-AB12CD."; return; }
+  $("gateBtn").disabled = true; $("gateBtn").textContent = "Entrando…";
+  try {
+    const [cfg, p] = await Promise.all([T.carregarConfig(), T.obterParticipante(c)]);
+    if (!p || p.status === "cancelado") { $("gateErr").textContent = "Código não encontrado. Confira as letras ou fale no WhatsApp."; lembrar(""); return; }
+    S.cfg = cfg; S.p = p; S.checks = await T.checkinsDe(p.id);
+    lembrar(p.id);
+    $("gate").hidden = true; $("app").hidden = false;
+    $("whoName").textContent = p.nome;
+    render();
+  } catch (e) {
+    console.error(e); $("gateErr").textContent = "Não foi possível conectar. Verifique a internet e tente de novo.";
+  } finally { $("gateBtn").disabled = false; $("gateBtn").textContent = "Entrar"; }
+}
+$("gateForm").addEventListener("submit", e => { e.preventDefault(); entrar($("codigo").value); });
+$("sair").addEventListener("click", () => { lembrar(""); location.href = location.pathname; });
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; render(); }));
+
+const urlC = new URLSearchParams(location.search).get("c");
+const inicial = urlC || lembrado();
+if (inicial) { $("codigo").value = T.normCodigo(inicial); entrar(inicial); }
+
+// ---------- helpers ----------
+const dia = () => T.diaAtual(S.cfg);
+const ativo = () => S.p.status === "ativo";
+const ck = (d, tipo) => S.checks.find(c => c.dia === d && c.tipo === tipo);
+const score = () => T.pontuar(S.p, S.checks, S.cfg);
+const cat = () => S.p.categoria || "A";
+
+function render() {
+  clearInterval(ticker);
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === S.tab ? "true" : "false"));
+  $("tab-ranking").hidden = !S.cfg.rankingVisivel;
+  ({ hoje, dias, testes, ranking, regras })[S.tab]();
+}
+
+// ---------- HOJE ----------
+function hoje() {
+  const cfg = S.cfg, d = dia(), sc = score(), max = T.maxPontos(cfg);
+  let h = "";
+  if (!ativo()) h += `<div class="note red" style="margin-bottom:14px">Sua inscrição está aguardando a confirmação do pagamento. Assim que for confirmada, os check-ins são liberados. Dúvidas? <a href="${T.waLink(T.WHATS, "Olá! Sou " + S.p.nome + " e quero confirmar minha inscrição no TRANSFORM 21.")}" target="_blank" rel="noopener">Fale no WhatsApp</a>.</div>`;
+
+  const catNome = T.CATEGORIAS[cat()].nome;
+  h += `<div class="hero-day"><div><p class="eyebrow">Olá, ${T.esc(S.p.nome.split(" ")[0])}</p>`;
+  if (d < 1) {
+    const falta = 1 - d;
+    h += `<h1>Começa em <span class="r">${falta} ${falta === 1 ? "dia" : "dias"}</span></h1><p class="muted" style="margin:6px 0 0">Dia 1: ${T.dataBR(T.dataDoDia(cfg, 1))}. Até lá, leia as regras e separe uma fita métrica e uma cadeira.</p>`;
+  } else if (d > cfg.dias) {
+    h += `<h1>Você chegou <span class="r">ao fim</span></h1><p class="muted" style="margin:6px 0 0">O desafio terminou. A premiação sai no encerramento, ${cfg.encerramento.split("-").reverse().slice(0, 2).join("/")}.</p>`;
+  } else {
+    h += `<h1>Dia <span class="r">${d}</span> de ${cfg.dias}</h1><p class="muted" style="margin:6px 0 0">${T.SEMANA[T.dataDoDia(cfg, d).getDay()]}, ${T.dataBR(T.dataDoDia(cfg, d))}</p>`;
+  }
+  h += `</div><span class="badge pur">Categoria ${catNome}</span></div>`;
+
+  h += `<div class="grid4" style="margin-bottom:14px">
+    <div class="stat"><small>Pontos</small><b>${T.fmt(sc.total)}</b><em>/ ${max}</em></div>
+    <div class="stat"><small>Treinos</small><b>${sc.treinos.n}</b><em>/ ${cfg.treinosPrevistos}</em></div>
+    <div class="stat"><small>Desafios</small><b>${sc.desafios.n}</b><em>/ ${cfg.dias}</em></div>
+    <div class="stat"><small>Posição</small><b id="pos">${cfg.rankingVisivel ? "…" : "—"}</b></div>
+  </div>`;
+
+  if (d >= 1 && d <= cfg.dias) {
+    const des = cfg.desafios.find(x => x.dia === d) || { titulo: "Desafio do dia", desc: "Confira no grupo." };
+    h += tarefa("treino", d, "Treino do dia", "Faça o treino do seu protocolo no app i9Treino e marque aqui.", `<a class="btn sec sm" href="${T.esc(cfg.linkApp)}" target="_blank" rel="noopener">Abrir app i9Treino</a>`);
+    h += tarefa("desafio", d, des.titulo, des.desc, "");
+    if (d === 1 || d === cfg.dias) h += `<div class="note mt">Hoje é dia de ${d === 1 ? "registrar seu ponto de partida" : "refazer os testes"}: faça os 4 testes, o treino padrão e meça a cintura. Lance os resultados na aba <b>Testes</b>.</div>`;
+  }
+
+  h += `<div class="card mt"><h3>Seus pontos</h3><ul class="break mt-s">
+    <li><span>Treinos (${sc.treinos.contam} de ${cfg.treinosPrevistos})</span><span>${T.fmt(sc.treinos.pts)}</span></li>
+    <li><span>Semanas completas (${sc.semanas.lista.filter(Boolean).length})</span><span>${T.fmt(sc.semanas.pts)}</span></li>
+    <li><span>Desafios (${sc.desafios.n})</span><span>${T.fmt(sc.desafios.pts)}</span></li>
+    <li><span>Evolução nos testes</span><span>${T.fmt(sc.testes.pts)}</span></li>
+    <li><span>Treino padrão</span><span>${T.fmt(sc.padrao.pts)}</span></li>
+    <li><span>Cintura</span><span>${T.fmt(sc.cintura.pts)}</span></li>
+    <li><span>Total</span><span>${T.fmt(sc.total)}</span></li>
+  </ul><p class="small muted" style="margin:10px 0 0">A evolução nos testes e na cintura entra quando os resultados do dia 21 forem lançados.</p></div>`;
+  $("view").innerHTML = h;
+
+  document.querySelectorAll("[data-ck]").forEach(b => b.addEventListener("click", () => alternar(b.dataset.ck, d)));
+  if (cfg.rankingVisivel) carregarRanking().then(() => { const me = S.rank.find(r => r.eu); const el = $("pos"); if (el) el.innerHTML = me ? `${me.pos}º<em>de ${S.rank.length}</em>` : "—"; }).catch(() => {});
+}
+
+function tarefa(tipo, d, titulo, desc, extra) {
+  const c = ck(d, tipo);
+  const st = !c ? "" : c.status === "aprovado" ? `<span class="badge ok">Feito ✓</span>` : c.status === "pendente" ? `<span class="badge warn">Aguardando validação</span>` : `<span class="badge red">Não validado${c.obs ? ": " + T.esc(c.obs) : ""}</span>`;
+  const feito = c && c.status !== "recusado";
+  const pode = ativo() && (!c || c.por === "participante");
+  return `<div class="card task ${feito ? "done" : ""}">
+    <div><div class="t">${tipo === "treino" ? "Treino" : "Desafio " + d}</div><h3>${T.esc(titulo)}</h3><p>${T.esc(desc)}</p>
+    <div class="chips mt-s">${st}${extra}</div></div>
+    <button class="btn ${feito ? "ok" : ""}" type="button" data-ck="${tipo}" ${pode ? "" : "disabled"}>${feito ? "Desmarcar" : tipo === "treino" ? "Fiz meu treino" : "Cumpri o desafio"}</button>
+  </div>`;
+}
+
+async function alternar(tipo, d) {
+  const c = ck(d, tipo);
+  try {
+    if (c && c.status !== "recusado") {
+      await T.removerCheckin(S.p.id, d, tipo);
+      S.checks = S.checks.filter(x => x !== c);
+      toast("Marcação removida.");
+    } else {
+      const st = S.cfg.validacao === "manual" ? "pendente" : "aprovado";
+      const novo = await T.marcarCheckin(S.p.id, d, tipo, st, "participante");
+      S.checks = S.checks.filter(x => !(x.dia === d && x.tipo === tipo)).concat(novo);
+      toast(st === "pendente" ? "Enviado. A equipe vai validar." : tipo === "treino" ? "Treino marcado. Boa!" : "Desafio cumprido!");
+    }
+    S.rank = null; render();
+  } catch (e) { console.error(e); toast("Não foi possível salvar. Tente de novo."); }
+}
+
+// ---------- 21 DIAS ----------
+function dias() {
+  const cfg = S.cfg, d = dia();
+  let h = `<div class="between" style="margin-bottom:12px"><h2>Meus <span class="r">21 dias</span></h2><div class="chips small muted"><span><span class="dots" style="display:inline-flex"><i class="t"></i></span> treino</span><span><span class="dots" style="display:inline-flex"><i class="d"></i></span> desafio</span><span><span class="dots" style="display:inline-flex"><i class="pend"></i></span> aguardando</span></div></div><div class="days">`;
+  for (let i = 1; i <= cfg.dias; i++) {
+    const t = ck(i, "treino"), ds = ck(i, "desafio");
+    const dot = (c, cls) => `<i class="${c ? (c.status === "aprovado" ? cls : c.status === "pendente" ? "pend" : "") : ""}"></i>`;
+    h += `<div class="daybox ${i === d ? "hoje" : ""} ${i > d ? "futuro" : ""}" title="Dia ${i}"><b>${i}</b><span>${T.dataBR(T.dataDoDia(cfg, i))}</span><span class="dots">${dot(t, "t")}${dot(ds, "d")}</span></div>`;
+  }
+  h += `</div><p class="small muted mt">Os check-ins valem no próprio dia, até 23h59. Se esqueceu de marcar um dia, fale com a equipe.</p>`;
+  h += `<div class="card mt"><h3>Desafios</h3><div class="tw mt-s"><table><thead><tr><th>Dia</th><th>Desafio</th><th>Status</th></tr></thead><tbody>`;
+  cfg.desafios.forEach(x => {
+    const c = ck(x.dia, "desafio");
+    const vis = x.dia <= Math.max(d, 0);
+    h += `<tr><td class="num">${x.dia}</td><td>${vis ? `<b>${T.esc(x.titulo)}</b><br><span class="small muted">${T.esc(x.desc)}</span>` : `<span class="muted">Liberado no dia ${x.dia}</span>`}</td><td>${c ? (c.status === "aprovado" ? '<span class="badge ok">Feito</span>' : c.status === "pendente" ? '<span class="badge warn">Aguardando</span>' : '<span class="badge red">Não validado</span>') : ""}</td></tr>`;
+  });
+  h += `</tbody></table></div></div>`;
+  $("view").innerHTML = h;
+}
+
+// ---------- TESTES ----------
+function janela(qual) {
+  const d = dia(), cfg = S.cfg;
+  if (!cfg.autoavaliacao) return false;
+  const trav = S.p.avaliacoes && S.p.avaliacoes[qual] && S.p.avaliacoes[qual].travado;
+  if (trav) return false;
+  return qual === "inicial" ? d >= 1 && d <= 3 : d >= cfg.dias - 2 && d <= cfg.dias + 1;
+}
+function testes() {
+  const c = cat(), av = S.p.avaliacoes || {}, ini = av.inicial || {}, fim = av.final || {}, sc = score();
+  const eI = janela("inicial"), eF = janela("final");
+  const cell = (q, k, v, ed, ph) => ed ? `<input class="inp" data-q="${q}" data-k="${k}" value="${v ?? ""}" inputmode="decimal" placeholder="${ph || ""}" aria-label="${k} ${q}">` : (v ?? "—");
+  let h = `<div class="between"><h2>Seus <span class="r">testes</span></h2><span class="badge pur">Categoria ${T.CATEGORIAS[c].nome}</span></div>
+  <p class="muted">Dia 1: ponto de partida. Dia 21: refaça tudo do mesmo jeito. Veja como fazer cada teste na aba Regras. ${S.cfg.autoavaliacao ? "Você pode lançar os resultados do dia 1 ao 3 (início) e do dia 19 ao 21 (final); a equipe confere." : "A equipe lança os resultados."}</p>
+  <div class="tw mt avt"><table><thead><tr><th>Teste</th><th class="num">Dia 1</th><th class="num">Dia 21</th><th class="num">Evolução</th><th class="num">Pontos</th></tr></thead><tbody>`;
+  T.TESTES.forEach((t, i) => {
+    const r = sc.testes.lista[i];
+    h += `<tr><td><b>${t.nome}</b><br><span class="small muted">${t.unidade}</span></td><td class="num">${cell("inicial", t.id, ini[t.id], eI)}</td><td class="num">${cell("final", t.id, fim[t.id], eF)}</td><td class="num">${r.pct == null ? "—" : T.fmt(r.pct) + "%"}</td><td class="num">${T.fmt(r.pts)}</td></tr>`;
+  });
+  h += `<tr><td><b>Treino padrão</b><br><span class="small muted">tempo (min:seg)</span></td><td class="num">${cell("inicial", "padraoSeg", T.segParaMMSS(ini.padraoSeg), eI, "12:30")}</td><td class="num">${cell("final", "padraoSeg", T.segParaMMSS(fim.padraoSeg), eF, "10:45")}</td><td class="num">${sc.padrao.pct == null ? "—" : T.fmt(sc.padrao.pct) + "%"}</td><td class="num">${T.fmt(sc.padrao.pts)}</td></tr>
+    <tr><td><b>Repetições que faltaram</b><br><span class="small muted">só se passou de 20:00</span></td><td class="num">${cell("inicial", "padraoFaltou", ini.padraoFaltou, eI, "0")}</td><td class="num">${cell("final", "padraoFaltou", fim.padraoFaltou, eF, "0")}</td><td></td><td></td></tr>
+    <tr><td><b>Cintura</b><br><span class="small muted">cm, na altura do umbigo</span></td><td class="num">${cell("inicial", "cintura", ini.cintura, eI)}</td><td class="num">${cell("final", "cintura", fim.cintura, eF)}</td><td class="num">${sc.cintura.cm == null ? "—" : T.fmt(-sc.cintura.cm) + " cm"}</td><td class="num">${T.fmt(sc.cintura.pts)}</td></tr>
+    <tr><td><b>Peso</b><br><span class="small muted">kg, opcional, não pontua</span></td><td class="num">${cell("inicial", "peso", ini.peso, eI)}</td><td class="num">${cell("final", "peso", fim.peso, eF)}</td><td></td><td></td></tr>
+  </tbody></table></div>`;
+  if (eI || eF) h += `<div class="mt"><button class="btn" id="salvarAv" type="button">Salvar resultados</button></div>`;
+
+  h += `<div class="card mt"><div class="between"><h3>Cronômetro</h3><div class="presets"><button class="btn sec sm" data-t="30">30 s</button><button class="btn sec sm" data-t="120">2 min</button><button class="btn sec sm" data-t="0">Cronômetro livre</button></div></div>
+    <div class="timer mt" id="tm">0:00</div>
+    <div class="presets mt"><button class="btn" id="tmGo" type="button">Iniciar</button><button class="btn ghost" id="tmReset" type="button">Zerar</button></div>
+    <p class="small muted" style="text-align:center;margin:10px 0 0">30 s: cadeira e flexão · 2 min: marcha · livre: prancha e treino padrão</p></div>`;
+  $("view").innerHTML = h;
+
+  if ($("salvarAv")) $("salvarAv").addEventListener("click", salvarAv);
+  cronometro();
+}
+async function salvarAv() {
+  const av = JSON.parse(JSON.stringify(S.p.avaliacoes || {}));
+  document.querySelectorAll("[data-q]").forEach(i => {
+    const q = i.dataset.q, k = i.dataset.k; av[q] = av[q] || {};
+    const v = k === "padraoSeg" ? T.mmssParaSeg(i.value) : T.num(i.value.replace(",", "."));
+    if (v == null) delete av[q][k]; else av[q][k] = v;
+    av[q].por = "participante"; av[q].em = new Date().toISOString();
+  });
+  try { S.p = await T.salvarParticipante({ ...S.p, avaliacoes: av }); S.rank = null; toast("Resultados salvos."); testes(); }
+  catch (e) { console.error(e); toast("Não foi possível salvar."); }
+}
+function cronometro() {
+  let alvo = 30, ini = 0, rodando = false, acum = 0;
+  const el = $("tm");
+  const show = () => {
+    const pass = acum + (rodando ? (Date.now() - ini) / 1000 : 0);
+    const v = alvo ? Math.max(0, alvo - pass) : pass;
+    el.textContent = T.segParaMMSS(alvo ? Math.ceil(v) : Math.floor(v));
+    if (alvo && v <= 0 && rodando) { rodando = false; acum = alvo; el.classList.remove("run"); $("tmGo").textContent = "Iniciar"; beep(); }
+  };
+  const set = s => { alvo = s; acum = 0; rodando = false; el.classList.remove("run"); $("tmGo").textContent = "Iniciar"; show(); };
+  document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => set(+b.dataset.t)));
+  $("tmGo").addEventListener("click", () => {
+    if (rodando) { acum += (Date.now() - ini) / 1000; rodando = false; el.classList.remove("run"); $("tmGo").textContent = "Continuar"; }
+    else { ini = Date.now(); rodando = true; el.classList.add("run"); $("tmGo").textContent = "Pausar"; }
+  });
+  $("tmReset").addEventListener("click", () => set(alvo));
+  set(30);
+  ticker = setInterval(show, 200);
+}
+function beep() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); setTimeout(() => { o.stop(); a.close(); }, 600); } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+
+// ---------- RANKING ----------
+// Ranking público (gerado pelo painel) + a sua pontuação ao vivo.
+async function carregarRanking() {
+  if (S.rank) return S.rank;
+  const pub = await T.carregarRankingPublico();
+  const sc = score();
+  let lista = (pub.lista || []).filter(x => !S.p.rid || x.rid !== S.p.rid);
+  if (ativo()) lista.push({ rid: S.p.rid, eu: true, nome: T.primeiroNome(S.p.nome), categoria: cat(), treinos: sc.treinos.n, desafios: sc.desafios.n, testes: sc.testes.pts, total: sc.total });
+  lista.sort((a, b) => b.total - a.total || b.desafios - a.desafios || b.testes - a.testes);
+  S.rank = lista.map((x, i) => ({ ...x, pos: i + 1 }));
+  S.rankEm = pub.atualizadoEm;
+  return S.rank;
+}
+async function ranking() {
+  $("view").innerHTML = `<p class="muted">Carregando ranking…</p>`;
+  try { await carregarRanking(); } catch (e) { $("view").innerHTML = `<p class="err">Não foi possível carregar o ranking.</p>`; return; }
+  const cats = [["todas", "Geral"], ["A", "Livre"], ["B", "Adaptada"], ["C", "60+"]];
+  const lista = S.rank.filter(r => S.rankCat === "todas" || r.categoria === S.rankCat);
+  let h = `<div class="between"><h2>Ranking</h2><div class="chips">${cats.map(([k, n]) => `<button class="chipbtn" data-c="${k}" aria-pressed="${S.rankCat === k}">${n}</button>`).join("")}</div></div>
+  <p class="small muted">A pontuação de evolução entra quando os testes do dia 21 forem lançados. Até lá, o ranking mostra a constância. A sua linha é atualizada na hora; a dos outros participantes${S.rankEm ? ", em " + new Date(S.rankEm).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ", quando a equipe abre o painel"}.</p>
+  <div class="tw mt"><table><thead><tr><th class="num">#</th><th>Participante</th><th class="num">Pontos</th><th class="num">Treinos</th><th class="num">Desafios</th><th>Categoria</th></tr></thead><tbody>`;
+  lista.forEach((r, i) => {
+    h += `<tr class="${r.eu ? "me" : ""}"><td class="num">${S.rankCat === "todas" ? r.pos : i + 1}</td><td>${T.esc(r.nome)}${r.eu ? " (você)" : ""}</td><td class="num"><b>${T.fmt(r.total)}</b></td><td class="num">${r.treinos}</td><td class="num">${r.desafios}</td><td>${(T.CATEGORIAS[r.categoria] || T.CATEGORIAS.A).nome}</td></tr>`;
+  });
+  if (!lista.length) h += `<tr><td colspan="6" class="muted">Ninguém nesta categoria ainda.</td></tr>`;
+  h += `</tbody></table></div>`;
+  $("view").innerHTML = h;
+  document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { S.rankCat = b.dataset.c; ranking(); }));
+}
+
+// ---------- REGRAS ----------
+function regras() {
+  const cfg = S.cfg, P = cfg.pontos, c = cat(), max = T.maxPontos(cfg);
+  const ordem = [c, ...Object.keys(T.CATEGORIAS).filter(k => k !== c)];
+  let h = `<div class="rules"><h2>Regras do <span class="r">Transform 21</span></h2>
+  <p class="muted">De ${T.dataBR(T.dataDoDia(cfg, 1))} a ${T.dataBR(T.dataDoDia(cfg, cfg.dias))}. Encerramento e premiação: ${cfg.encerramento.split("-").reverse().slice(0, 2).join("/")}.</p>
+  <h3>Sua categoria: ${T.CATEGORIAS[c].nome}</h3>
+  <div class="grid3">${Object.entries(T.CATEGORIAS).map(([k, v]) => `<div class="card" style="${k === c ? "border-color:var(--red)" : ""}"><b>${v.nome}</b><p class="small muted" style="margin:6px 0 0">${v.quem}</p></div>`).join("")}</div>
+  <p class="small muted">A categoria é definida pela equipe na inscrição e vale do dia 1 ao dia 21. Se a sua não estiver certa, avise antes do dia 1.</p>
+
+  <h3>Como você pontua (até ${max} pontos)</h3>
+  <div class="tw"><table><tbody>
+    <tr><td>Treinos feitos</td><td class="num">até ${P.treinos}</td><td class="small muted">proporcional aos ${cfg.treinosPrevistos} treinos previstos</td></tr>
+    <tr><td>Semana completa</td><td class="num">+${P.semana} por semana</td><td class="small muted">${cfg.treinosPorSemana} treinos na mesma semana</td></tr>
+    <tr><td>Desafio do dia</td><td class="num">${P.desafio} cada</td><td class="small muted">${cfg.dias} desafios</td></tr>
+    <tr><td>Evolução nos 4 testes</td><td class="num">até ${T.TESTES.length * P.testeTeto * P.testePorPct}</td><td class="small muted">${P.testePorPct} pontos por 1% de melhora, até ${P.testeTeto}% por teste</td></tr>
+    <tr><td>Treino padrão</td><td class="num">até ${P.padraoTeto * P.padraoPorPct}</td><td class="small muted">${P.padraoPorPct} pontos por 1% a menos no tempo, até ${P.padraoTeto}%</td></tr>
+    <tr><td>Cintura</td><td class="num">até ${P.cinturaTeto * P.cinturaPorCm}</td><td class="small muted">${P.cinturaPorCm} pontos por cm a menos, até ${P.cinturaTeto} cm</td></tr>
+  </tbody></table></div>
+  <ul class="small"><li>Treino e desafio valem quando marcados no próprio dia, até 23h59.${cfg.validacao === "manual" ? " A equipe valida cada marcação." : " A equipe pode invalidar uma marcação sem comprovação."}</li><li>Treinos além do previsto não somam pontos.</li><li>Desempate: mais desafios cumpridos e, depois, maior evolução nos testes.</li><li>O peso é registrado, mas não pontua: em 21 dias ele varia muito por água e sal.</li></ul>
+
+  <h3>Os 4 testes (dia 1 e dia 21)</h3>`;
+  T.TESTES.forEach(t => {
+    h += `<div class="card"><div class="between"><b>${t.nome}</b><span class="badge">${t.mede}</span></div>${ordem.map(k => `<p class="small" style="margin:8px 0 0"><span class="badge ${k === c ? "red" : ""}">${T.CATEGORIAS[k].nome}</span> ${t.como[k]}</p>`).join("")}</div>`;
+  });
+  h += `<h3>${T.PADRAO.nome}</h3><p>${T.PADRAO.formato}</p>
+  <div class="card"><p class="eyebrow">Sua versão · ${T.CATEGORIAS[c].nome}</p><ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:8px">
+  ${T.PADRAO.exercicios.map(e => `<li><b>${e.qtd} ${e.nome}:</b> ${e[c]}</li>`).join("")}</ol></div>
+  <details class="mt-s"><summary class="small" style="cursor:pointer;color:var(--purple-soft);font-weight:700">Ver as versões das outras categorias</summary>
+  <div class="tw mt-s"><table><thead><tr><th>Exercício</th>${ordem.map(k => `<th>${T.CATEGORIAS[k].nome}</th>`).join("")}</tr></thead><tbody>
+  ${T.PADRAO.exercicios.map(e => `<tr><td><b>${e.qtd} ${e.nome}</b></td>${ordem.map(k => `<td class="small">${e[k]}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div></details><p class="small muted">${T.PADRAO.regra}</p>
+  <h3>Medida da cintura</h3><p class="small">De manhã, antes de comer, com a fita na altura do umbigo, sem apertar. Tire uma foto da fita. Mesmas condições no dia 1 e no dia 21.</p>
+  <h3>Segurança</h3><p class="small">Sentiu dor, tontura ou falta de ar fora do normal, pare e avise a equipe. Quem tem condição de saúde deve ter liberação médica.</p></div>`;
+  $("view").innerHTML = h;
+}
+</script>
+</body>
+</html>

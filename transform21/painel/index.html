@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08070B">
+<title>TRANSFORM 21 | Painel da equipe</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="../assets/t21.css">
+<style>
+  .wrap { max-width: 1180px; }
+  .filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  td .sub { display: block; font-size: 12px; color: var(--muted); }
+  select.mini { padding: 7px 30px 7px 10px; font-size: 13px; border-radius: 9px; width: auto; min-width: 128px; }
+  select.mini.aprovado { border-color: rgba(61,220,151,.55); color: var(--ok); }
+  select.mini.pendente { border-color: rgba(255,181,71,.6); color: var(--warn); }
+  select.mini.recusado { border-color: rgba(255,45,61,.6); color: #FF8C96; }
+  .avform td input { width: 100px; text-align: right; padding: 8px 10px; }
+  .desafio-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) minmax(0, 2fr); gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .desafio-row b { font-family: var(--display); font-weight: 400; font-size: 22px; color: var(--red); }
+  .eq-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dup { color: var(--warn); font-size: 11px; font-weight: 700; }
+  @media (max-width: 860px) { .filters { grid-template-columns: 1fr 1fr; } .filters .inp:first-child { grid-column: 1 / -1; } .desafio-row, .eq-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <div class="big">Transform <b>21</b></div>
+    <p class="muted" style="margin:0">Painel da equipe. Administrador: senha do painel i9Treino. Treinador: seu PIN.</p>
+    <label class="lb" for="senha">Senha ou PIN<input class="inp" id="senha" type="password" autofocus></label>
+    <button class="btn block" type="submit" id="gateBtn">Entrar</button>
+    <p class="err" id="gateErr" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="wrap">
+      <a class="logo" href="../">Transform <b>21</b> <span class="small muted" style="font-family:var(--body);text-transform:none;letter-spacing:0">painel</span></a>
+      <div class="who"><span id="who"></span><a class="btn ghost sm" href="/admin/">Painel i9</a><button class="btn ghost sm" id="sair" type="button">Sair</button></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="grid4" id="stats" style="margin-bottom:14px"></div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="t-part" data-tab="part" aria-selected="true">Participantes</button>
+      <button class="tab" role="tab" id="t-check" data-tab="check" aria-selected="false">Check-ins</button>
+      <button class="tab" role="tab" id="t-testes" data-tab="testes" aria-selected="false">Testes</button>
+      <button class="tab" role="tab" id="t-rank" data-tab="rank" aria-selected="false">Ranking</button>
+      <button class="tab" role="tab" id="t-desafios" data-tab="desafios" aria-selected="false">Desafios</button>
+      <button class="tab" role="tab" id="t-config" data-tab="config" aria-selected="false">Configurações</button>
+    </div>
+    <section class="mt" id="view"></section>
+  </main>
+</div>
+<div id="modalRoot"></div>
+
+<script type="module">
+import * as T from "../assets/t21.js";
+const $ = id => document.getElementById(id);
+const S = { role: null, nome: "", membroId: "", cfg: null, parts: [], checks: [], equipe: [], tab: "part",
+  f: { q: "", status: "", cat: "", mod: "", trein: "" }, dia: null, soPend: false, rankCat: "todas" };
+const STATUS = { inscrito: ["Aguardando pagamento", "warn"], ativo: ["Ativo", "ok"], "lista-espera": ["Lista de espera", "pur"], cancelado: ["Cancelado", "red"] };
+
+function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
+const admin = () => S.role === "admin";
+const quem = () => `equipe:${S.nome}`;
+
+// ---------- entrada ----------
+function sessao(v) { try { v ? sessionStorage.setItem("t21-painel", JSON.stringify(v)) : sessionStorage.removeItem("t21-painel"); } catch (e) {} }
+function sessaoLida() { try { return JSON.parse(sessionStorage.getItem("t21-painel") || "null"); } catch (e) { return null; } }
+
+async function iniciar(sess) {
+  S.role = sess.role; S.nome = sess.nome; S.membroId = sess.id || "";
+  $("gate").hidden = true; $("app").hidden = false;
+  $("who").textContent = admin() ? S.nome : `${S.nome} · treinador`;
+  $("t-config").hidden = !admin();
+  await recarregar();
+}
+$("gateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = $("senha").value.trim(); $("gateErr").textContent = "";
+  if (!v) return;
+  $("gateBtn").disabled = true;
+  try {
+    if (v === T.ADMIN_SENHA) { const s = { role: "admin", nome: "Administrador" }; sessao(s); await iniciar(s); return; }
+    const eq = await T.listarEquipe();
+    const m = eq.find(x => x.ativo !== false && String(x.pin) === v);
+    if (!m) { $("gateErr").textContent = "Senha ou PIN incorreto."; return; }
+    const s = { role: "treinador", nome: m.nome, id: m.id }; sessao(s); await iniciar(s);
+  } catch (err) { console.error(err); $("gateErr").textContent = "Não foi possível conectar."; }
+  finally { $("gateBtn").disabled = false; }
+});
+$("sair").addEventListener("click", () => { sessao(null); location.reload(); });
+const s0 = sessaoLida(); if (s0) iniciar(s0);
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { S.tab = b.dataset.tab; render(); }));
+
+async function recarregar() {
+  $("view").innerHTML = `<p class="muted">Carregando…</p>`;
+  try {
+    [S.cfg, S.parts, S.checks, S.equipe] = await Promise.all([T.carregarConfig(), T.listarParticipantes(), T.todosCheckins(), T.listarEquipe()]);
+  } catch (e) { console.error(e); $("view").innerHTML = `<p class="err">Não foi possível carregar os dados do Firebase.</p>`; return; }
+  if (S.dia == null) S.dia = Math.min(Math.max(T.diaAtual(S.cfg), 1), S.cfg.dias);
+  render(); publicar();
+}
+let pubTimer = null;
+function publicar() {
+  clearTimeout(pubTimer);
+  pubTimer = setTimeout(() => { T.salvarRankingPublico(T.ranking(S.parts, S.checks, S.cfg)).catch(e => console.warn("ranking público", e)); }, 1500);
+}
+
+function render() {
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === S.tab ? "true" : "false"));
+  stats();
+  ({ part, check, testes, rank, desafios, config })[S.tab]();
+}
+
+function stats() {
+  const p = S.parts, at = p.filter(x => x.status === "ativo"), d = T.diaAtual(S.cfg);
+  const hojeCk = S.checks.filter(c => c.dia === d && c.tipo === "treino" && c.status === "aprovado").length;
+  const pend = S.checks.filter(c => c.status === "pendente").length;
+  $("stats").innerHTML = `
+    <div class="stat"><small>Ativos</small><b>${at.length}</b><em>de ${p.filter(x => x.status !== "cancelado").length} inscritos</em></div>
+    <div class="stat"><small>Aguardando pagamento</small><b>${p.filter(x => x.status === "inscrito").length}</b></div>
+    <div class="stat"><small>${d < 1 ? "Começa em" : d > S.cfg.dias ? "Desafio" : "Dia de hoje"}</small><b>${d < 1 ? 1 - d : d > S.cfg.dias ? "fim" : d}</b><em>${d < 1 ? "dias" : d > S.cfg.dias ? "" : "treinos hoje: " + hojeCk}</em></div>
+    <div class="stat"><small>Check-ins pendentes</small><b>${pend}</b></div>`;
+}
+
+// ---------- utilidades de tela ----------
+function modal(html, onReady) {
+  $("modalRoot").innerHTML = `<div class="modal" id="mdl"><div class="card" role="dialog" aria-modal="true">${html}</div></div>`;
+  const m = $("mdl");
+  m.addEventListener("click", e => { if (e.target === m || e.target.closest("[data-close]")) fechar(); });
+  document.addEventListener("keydown", escFechar);
+  onReady && onReady(m);
+}
+function escFechar(e) { if (e.key === "Escape") fechar(); }
+function fechar() { $("modalRoot").innerHTML = ""; document.removeEventListener("keydown", escFechar); }
+const nomeTreinador = id => (S.equipe.find(x => x.id === id) || {}).nome || "";
+const meus = p => !S.f.trein || (S.f.trein === "meus" ? p.treinador === S.membroId : p.treinador === S.f.trein);
+const valorDe = p => p.valor || (p.perfil === "aluno" ? S.cfg.valores?.aluno : S.cfg.valores?.novo) || "";
+const linkAcesso = p => `https://www.i9treino.com.br/transform21/acesso/?c=${p.id}`;
+
+function msgAcesso(p) {
+  return `Olá, ${p.nome.split(" ")[0]}! Sua inscrição no TRANSFORM 21 está confirmada. 🔴\n\nSeu código de acesso: ${p.id}\nSua área: ${linkAcesso(p)}\n\nLá você marca o treino e o desafio de cada dia, lança seus testes e acompanha sua pontuação.${S.cfg.grupo ? `\n\nGrupo: ${S.cfg.grupo}` : ""}\n\nDia 03/01 abrimos o grupo e dia 04/01 começa. Bora!`;
+}
+function msgPagamento(p) {
+  const link = p.perfil === "aluno" ? S.cfg.linkPagamento?.aluno : S.cfg.linkPagamento?.novo;
+  const v = valorDe(p);
+  return `Olá, ${p.nome.split(" ")[0]}! Recebemos seu cadastro no TRANSFORM 21. 🔴\n\n${p.perfil === "aluno" ? "Como você já faz parte, sua inscrição tem condição especial: " : "Valor da inscrição: "}R$ ${v || "___"}\n${link ? "Link de pagamento: " + link : "Link de pagamento: ___"}\n\nAssim que o pagamento for confirmado, te envio seu código de acesso. Grupo no dia 03/01 e início no dia 04/01.`;
+}
+
+// ---------- PARTICIPANTES ----------
+function part() {
+  const f = S.f;
+  const tel = {}; S.parts.forEach(p => { const k = T.soDigitos(p.whatsapp); if (k) tel[k] = (tel[k] || 0) + 1; });
+  const porP = {}; S.checks.forEach(c => (porP[c.participanteId] = porP[c.participanteId] || []).push(c));
+  const lista = S.parts.filter(p =>
+    (!f.q || (p.nome + " " + p.whatsapp + " " + p.cidade + " " + p.id).toLowerCase().includes(f.q.toLowerCase())) &&
+    (!f.status || p.status === f.status) && (!f.cat || (p.categoria || "") === f.cat) && (!f.mod || p.modalidade === f.mod) && meus(p)
+  ).sort((a, b) => (a.status === "inscrito" ? -1 : 0) - (b.status === "inscrito" ? -1 : 0) || a.nome.localeCompare(b.nome));
+  let h = `<div class="between" style="margin-bottom:12px"><h2>Participantes <span class="muted" style="font-size:.6em">${lista.length}</span></h2>
+    <div class="acts"><button class="btn sec sm" id="csvP" type="button">Exportar CSV</button><button class="btn sm" id="novo" type="button">+ Participante</button></div></div>
+  <div class="filters" style="margin-bottom:12px">
+    <input class="inp" id="fq" placeholder="Buscar nome, WhatsApp, cidade ou código" value="${T.esc(f.q)}">
+    <select class="inp" id="fs"><option value="">Todos os status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${v[0]}</option>`).join("")}</select>
+    <select class="inp" id="fc"><option value="">Todas as categorias</option>${Object.entries(T.CATEGORIAS).map(([k, v]) => `<option value="${k}" ${f.cat === k ? "selected" : ""}>${v.nome}</option>`).join("")}</select>
+    <select class="inp" id="fm"><option value="">Online e presencial</option><option ${f.mod === "Online" ? "selected" : ""}>Online</option><option ${f.mod === "Presencial em Marília" ? "selected" : ""}>Presencial em Marília</option></select>
+    <select class="inp" id="ft"><option value="">Todos os treinadores</option>${S.role === "treinador" ? `<option value="meus" ${f.trein === "meus" ? "selected" : ""}>Só os meus</option>` : ""}${S.equipe.map(m => `<option value="${m.id}" ${f.trein === m.id ? "selected" : ""}>${T.esc(m.nome)}</option>`).join("")}</select>
+  </div>
+  <div class="tw"><table><thead><tr><th>Nome</th><th>Status</th><th>Categoria</th><th>Modalidade</th><th>Perfil</th><th class="num">Pontos</th><th></th></tr></thead><tbody>`;
+  lista.forEach(p => {
+    const st = STATUS[p.status] || ["—", ""]; const sc = T.pontuar(p, porP[p.id] || [], S.cfg);
+    const dup = tel[T.soDigitos(p.whatsapp)] > 1;
+    h += `<tr><td><b>${T.esc(p.nome)}</b><span class="sub">${T.telBR(p.whatsapp)} · ${T.esc(p.cidade || "")} ${dup ? '<span class="dup">· WhatsApp repetido</span>' : ""}</span><span class="sub">${p.id}${p.treinador ? " · " + T.esc(nomeTreinador(p.treinador)) : ""}</span></td>
+      <td><span class="badge ${st[1]}">${st[0]}</span></td>
+      <td>${p.categoria ? T.CATEGORIAS[p.categoria].nome : `<span class="badge warn">definir${p.categoriaSugerida ? ": " + T.CATEGORIAS[p.categoriaSugerida].nome + "?" : ""}</span>`}${p.limitacao ? `<span class="sub">${T.esc(p.limitacao)}</span>` : ""}</td>
+      <td>${T.esc(p.modalidade || "")}</td>
+      <td>${p.perfil === "aluno" ? T.esc(p.vinculo || "Aluno/paciente") : "Novo"}</td>
+      <td class="num">${p.status === "ativo" ? T.fmt(sc.total) : "—"}</td>
+      <td><div class="acts">
+        ${p.status === "inscrito" ? `<a class="btn sec sm" href="${T.waLink(p.whatsapp, msgPagamento(p))}" target="_blank" rel="noopener">Enviar pagamento</a><button class="btn sm" data-ativar="${p.id}">Confirmar pagamento</button>` : ""}
+        ${p.status === "ativo" ? `<a class="btn pur sm" href="${T.waLink(p.whatsapp, msgAcesso(p))}" target="_blank" rel="noopener">Enviar acesso</a>` : ""}
+        <button class="btn ghost sm" data-edit="${p.id}">Editar</button></div></td></tr>`;
+  });
+  if (!lista.length) h += `<tr><td colspan="7" class="muted">Nenhum participante com esses filtros. Os cadastros da página de vendas aparecem aqui.</td></tr>`;
+  h += `</tbody></table></div>`;
+  $("view").innerHTML = h;
+
+  const bind = (id, k) => $(id).addEventListener(id === "fq" ? "input" : "change", e => { S.f[k] = e.target.value; part(); if (id === "fq") { const el = $("fq"); el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
+  bind("fq", "q"); bind("fs", "status"); bind("fc", "cat"); bind("fm", "mod"); bind("ft", "trein");
+  $("novo").addEventListener("click", () => editar(null));
+  $("csvP").addEventListener("click", csvParticipantes);
+  document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => editar(S.parts.find(p => p.id === b.dataset.edit))));
+  document.querySelectorAll("[data-ativar]").forEach(b => b.addEventListener("click", async () => {
+    const p = S.parts.find(x => x.id === b.dataset.ativar);
+    if (!p.categoria) { toast("Defina a categoria antes de confirmar."); editar(p); return; }
+    await salvarP({ ...p, status: "ativo", pago: true, pagoEm: new Date().toISOString() });
+    toast("Pagamento confirmado. Envie o acesso pelo WhatsApp.");
+  }));
+}
+
+async function salvarP(p) {
+  const r = await T.salvarParticipante(p);
+  const i = S.parts.findIndex(x => x.id === r.id);
+  if (i >= 0) S.parts[i] = r; else S.parts.push(r);
+  render(); publicar(); return r;
+}
+
+function editar(p) {
+  const novo = !p; p = p || { status: "inscrito", perfil: "novo", modalidade: "Online", origem: "painel" };
+  const opt = (v, cur, label) => `<option value="${T.esc(v)}" ${v === cur ? "selected" : ""}>${T.esc(label || v)}</option>`;
+  modal(`<div class="modal-h"><div><p class="eyebrow">${novo ? "Novo participante" : p.id}</p><h2>${novo ? "Cadastrar" : T.esc(p.nome)}</h2></div><button class="x" data-close aria-label="Fechar">×</button></div>
+  <form id="fp" class="stack">
+    <div class="row"><label class="lb">Nome completo<input class="inp" name="nome" required value="${T.esc(p.nome || "")}"></label><label class="lb">WhatsApp<input class="inp" name="whatsapp" required value="${T.esc(T.telBR(p.whatsapp || ""))}"></label></div>
+    <div class="row"><label class="lb">Cidade<input class="inp" name="cidade" value="${T.esc(p.cidade || "")}"></label>
+      <label class="lb">Modalidade<select class="inp" name="modalidade">${opt("Online", p.modalidade)}${opt("Presencial em Marília", p.modalidade)}</select></label></div>
+    <div class="row"><label class="lb">Perfil<select class="inp" name="perfil">${opt("aluno", p.perfil, "Já é aluno(a) ou paciente")}${opt("novo", p.perfil, "Quero fazer parte (novo)")}</select></label>
+      <label class="lb">Vínculo<select class="inp" name="vinculo">${opt("", p.vinculo, "—")}${opt("Aluno(a) i9Treino", p.vinculo)}${opt("Paciente da nutri Érica", p.vinculo)}${opt("Aluno(a) i9Treino e paciente da nutri Érica", p.vinculo, "Os dois")}</select></label></div>
+    <div class="row"><label class="lb">Categoria<select class="inp" name="categoria">${opt("", p.categoria || p.categoriaSugerida || "", "Definir…")}${Object.entries(T.CATEGORIAS).map(([k, v]) => opt(k, p.categoria || p.categoriaSugerida, v.nome + (!p.categoria && p.categoriaSugerida === k ? " (sugerida)" : ""))).join("")}</select></label>
+      <label class="lb">Objetivo<input class="inp" name="objetivo" value="${T.esc(p.objetivo || "")}"></label></div>
+    <div class="row"><label class="lb">Status<select class="inp" name="status">${Object.entries(STATUS).map(([k, v]) => opt(k, p.status, v[0])).join("")}</select></label>
+      <label class="lb">Valor (R$)<input class="inp" name="valor" inputmode="decimal" value="${T.esc(p.valor ?? valorDe(p))}"></label>
+      <label class="lb">Treinador responsável<select class="inp" name="treinador">${opt("", p.treinador || "", "—")}${S.equipe.map(m => opt(m.id, p.treinador, m.nome)).join("")}</select></label></div>
+    <div class="row"><label class="lb">Idade<input class="inp" name="idade" inputmode="numeric" value="${T.esc(p.idade ?? "")}"></label><label class="lb">Dor, lesão ou limitação informada<input class="inp" name="limitacao" value="${T.esc(p.limitacao || "")}" placeholder="Nenhuma"></label></div>
+    <label class="lb">Observações (lesões, restrições, combinados)<textarea class="inp" name="obs">${T.esc(p.obs || "")}</textarea></label>
+    <p class="small muted" style="margin:0">Categorias: ${Object.values(T.CATEGORIAS).map(c => `<b>${c.nome}</b>: ${c.quem}`).join(" ")}</p>
+    <p class="err" id="fpErr"></p>
+    <div class="between"><div>${!novo && admin() ? `<button class="btn ghost sm" type="button" id="del">Excluir participante</button>` : ""}</div>
+      <div class="acts"><button class="btn sec" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar</button></div></div>
+  </form>`, m => {
+    m.querySelector("#fp").addEventListener("submit", async e => {
+      e.preventDefault();
+      const fd = Object.fromEntries(new FormData(e.target).entries());
+      if (fd.nome.trim().length < 3 || T.soDigitos(fd.whatsapp).length < 10) { $("fpErr").textContent = "Preencha nome e WhatsApp com DDD."; return; }
+      if (fd.status === "ativo" && !fd.categoria) { $("fpErr").textContent = "Defina a categoria para ativar."; return; }
+      const reg = { ...p, ...fd, nome: fd.nome.trim(), whatsapp: T.soDigitos(fd.whatsapp), valor: T.num(String(fd.valor).replace(",", ".")), idade: T.num(fd.idade) };
+      if (reg.status === "ativo" && !p.pago) { reg.pago = true; reg.pagoEm = new Date().toISOString(); }
+      try { await salvarP(reg); fechar(); toast("Salvo."); } catch (err) { console.error(err); $("fpErr").textContent = "Não foi possível salvar."; }
+    });
+    const del = m.querySelector("#del");
+    if (del) del.addEventListener("click", async () => {
+      if (del.dataset.ok !== "1") { del.dataset.ok = "1"; del.textContent = "Toque de novo para excluir de vez"; del.classList.add("btn"); return; }
+      await T.excluirParticipante(p.id);
+      S.parts = S.parts.filter(x => x.id !== p.id); S.checks = S.checks.filter(c => c.participanteId !== p.id);
+      fechar(); render(); publicar(); toast("Participante excluído.");
+    });
+  });
+}
+
+function baixar(nome, linhas) {
+  const csv = "\ufeff" + linhas.map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function csvParticipantes() {
+  baixar("transform21-participantes.csv", [["Código", "Nome", "WhatsApp", "Cidade", "Status", "Categoria", "Modalidade", "Perfil", "Vínculo", "Objetivo", "Valor", "Treinador", "Observações", "Inscrito em"],
+    ...S.parts.map(p => [p.id, p.nome, T.telBR(p.whatsapp), p.cidade, (STATUS[p.status] || [p.status])[0], p.categoria ? T.CATEGORIAS[p.categoria].nome : "", p.modalidade, p.perfil === "aluno" ? "Aluno/paciente" : "Novo", p.vinculo, p.objetivo, p.valor ?? valorDe(p), nomeTreinador(p.treinador), p.obs, (p.criadoEm || "").slice(0, 10)])]);
+}
+
+// ---------- CHECK-INS ----------
+function check() {
+  const cfg = S.cfg, d = S.dia;
+  const des = cfg.desafios.find(x => x.dia === d) || {};
+  const ativos = S.parts.filter(p => p.status === "ativo" && meus(p)).sort((a, b) => a.nome.localeCompare(b.nome));
+  const get = (pid, tipo) => S.checks.find(c => c.participanteId === pid && c.dia === d && c.tipo === tipo);
+  const lista = S.soPend ? ativos.filter(p => ["treino", "desafio"].some(t => (get(p.id, t) || {}).status === "pendente")) : ativos;
+  const sel = (p, tipo) => { const c = get(p.id, tipo); const v = c ? c.status : "";
+    return `<select class="inp mini ${v}" data-p="${p.id}" data-t="${tipo}" aria-label="${tipo} de ${T.esc(p.nome)}">
+      <option value="" ${!v ? "selected" : ""}>—</option><option value="aprovado" ${v === "aprovado" ? "selected" : ""}>Feito</option><option value="pendente" ${v === "pendente" ? "selected" : ""}>Aguardando</option><option value="recusado" ${v === "recusado" ? "selected" : ""}>Não validado</option></select>`; };
+  const nT = ativos.filter(p => (get(p.id, "treino") || {}).status === "aprovado").length;
+  const nD = ativos.filter(p => (get(p.id, "desafio") || {}).status === "aprovado").length;
+  let h = `<div class="between" style="margin-bottom:12px"><div><h2>Check-ins do dia <span class="r">${d}</span></h2><p class="small muted" style="margin:4px 0 0">${T.SEMANA[T.dataDoDia(cfg, d).getDay()]}, ${T.dataBR(T.dataDoDia(cfg, d))} · Desafio: <b>${T.esc(des.titulo || "")}</b> · ${nT} treinos e ${nD} desafios feitos</p></div>
+    <div class="acts"><button class="btn sec sm" id="dPrev" ${d <= 1 ? "disabled" : ""}>← Dia ${d - 1}</button><select class="inp mini" id="dSel">${Array.from({ length: cfg.dias }, (_, i) => `<option value="${i + 1}" ${i + 1 === d ? "selected" : ""}>Dia ${i + 1}</option>`).join("")}</select><button class="btn sec sm" id="dNext" ${d >= cfg.dias ? "disabled" : ""}>Dia ${d + 1} →</button></div></div>
+  <div class="between" style="margin-bottom:12px"><div class="chips"><button class="chipbtn" id="soPend" aria-pressed="${S.soPend}">Só pendentes</button>${S.role === "treinador" ? `<button class="chipbtn" id="soMeus" aria-pressed="${S.f.trein === "meus"}">Só os meus</button>` : ""}</div>
+    <button class="btn ok sm" id="aprovarTodos" type="button">Aprovar todos os pendentes do dia</button></div>
+  <div class="tw"><table><thead><tr><th>Participante</th><th>Categoria</th><th>Treino</th><th>Desafio</th></tr></thead><tbody>`;
+  lista.forEach(p => { h += `<tr><td><b>${T.esc(p.nome)}</b><span class="sub">${T.esc(p.modalidade || "")}</span></td><td>${T.CATEGORIAS[p.categoria || "A"].nome}</td><td>${sel(p, "treino")}</td><td>${sel(p, "desafio")}</td></tr>`; });
+  if (!lista.length) h += `<tr><td colspan="4" class="muted">${S.soPend ? "Nenhum check-in pendente neste dia." : "Nenhum participante ativo."}</td></tr>`;
+  h += `</tbody></table></div><p class="small muted mt">"Feito" conta pontos. "Não validado" não conta e aparece para o participante. Alterações feitas aqui ficam registradas com o seu nome.</p>`;
+  $("view").innerHTML = h;
+
+  const ir = n => { S.dia = n; check(); };
+  $("dPrev").addEventListener("click", () => ir(d - 1)); $("dNext").addEventListener("click", () => ir(d + 1));
+  $("dSel").addEventListener("change", e => ir(+e.target.value));
+  $("soPend").addEventListener("click", () => { S.soPend = !S.soPend; check(); });
+  if ($("soMeus")) $("soMeus").addEventListener("click", () => { S.f.trein = S.f.trein === "meus" ? "" : "meus"; check(); });
+  document.querySelectorAll("select[data-p]").forEach(s => s.addEventListener("change", async () => {
+    const pid = s.dataset.p, tipo = s.dataset.t, v = s.value;
+    let obs = "";
+    if (v === "recusado") obs = "sem comprovação";
+    try {
+      S.checks = S.checks.filter(c => !(c.participanteId === pid && c.dia === d && c.tipo === tipo));
+      if (v) S.checks.push(await T.marcarCheckin(pid, d, tipo, v, quem(), obs)); else await T.removerCheckin(pid, d, tipo);
+      s.className = "inp mini " + v; stats(); publicar(); toast("Atualizado.");
+    } catch (e) { console.error(e); toast("Não foi possível salvar."); }
+  }));
+  $("aprovarTodos").addEventListener("click", async () => {
+    const pend = S.checks.filter(c => c.dia === d && c.status === "pendente" && ativos.some(p => p.id === c.participanteId));
+    if (!pend.length) { toast("Nenhum pendente neste dia."); return; }
+    for (const c of pend) { const n = await T.marcarCheckin(c.participanteId, c.dia, c.tipo, "aprovado", quem()); Object.assign(c, n); }
+    check(); stats(); publicar(); toast(`${pend.length} check-ins aprovados.`);
+  });
+}
+
+// ---------- TESTES ----------
+function testes() {
+  const ativos = S.parts.filter(p => p.status === "ativo" && meus(p)).sort((a, b) => a.nome.localeCompare(b.nome));
+  const ok = (av) => av && T.TESTES.every(t => av[t.id] != null) && av.padraoSeg != null && av.cintura != null;
+  const parcial = (av) => av && (T.TESTES.some(t => av[t.id] != null) || av.padraoSeg != null || av.cintura != null);
+  const st = av => ok(av) ? `<span class="badge ok">Completo${av.travado ? " · conferido" : ""}</span>` : parcial(av) ? `<span class="badge warn">Incompleto</span>` : `<span class="badge">—</span>`;
+  let h = `<div class="between" style="margin-bottom:12px"><h2>Testes e medidas</h2><span class="small muted">Dia 1 e dia ${S.cfg.dias}. Toque em Lançar para preencher ou conferir.</span></div>
+  <div class="tw"><table><thead><tr><th>Participante</th><th>Categoria</th><th>Dia 1</th><th>Dia ${S.cfg.dias}</th><th></th></tr></thead><tbody>`;
+  ativos.forEach(p => { const av = p.avaliacoes || {};
+    h += `<tr><td><b>${T.esc(p.nome)}</b><span class="sub">${T.esc(p.modalidade || "")}</span></td><td>${T.CATEGORIAS[p.categoria || "A"].nome}</td><td>${st(av.inicial)}</td><td>${st(av.final)}</td><td><div class="acts"><button class="btn sec sm" data-av="${p.id}">Lançar</button></div></td></tr>`; });
+  if (!ativos.length) h += `<tr><td colspan="5" class="muted">Nenhum participante ativo.</td></tr>`;
+  h += `</tbody></table></div>`;
+  $("view").innerHTML = h;
+  document.querySelectorAll("[data-av]").forEach(b => b.addEventListener("click", () => lancar(S.parts.find(p => p.id === b.dataset.av))));
+}
+
+function lancar(p) {
+  const av = p.avaliacoes || {}, ini = av.inicial || {}, fim = av.final || {}, c = p.categoria || "A";
+  const porP = S.checks.filter(x => x.participanteId === p.id); const sc = T.pontuar(p, porP, S.cfg);
+  const inp = (q, k, v, ph) => `<input class="inp" name="${q}.${k}" value="${v ?? ""}" inputmode="decimal" placeholder="${ph || ""}">`;
+  let rows = T.TESTES.map((t, i) => `<tr><td><b>${t.nome}</b><span class="sub">${t.unidade} · ${t.como[c]}</span></td><td>${inp("inicial", t.id, ini[t.id])}</td><td>${inp("final", t.id, fim[t.id])}</td><td class="num">${T.fmt(sc.testes.lista[i].pts)}</td></tr>`).join("");
+  rows += `<tr><td><b>Treino padrão</b><span class="sub">tempo min:seg (limite 20:00)</span></td><td>${inp("inicial", "padraoSeg", T.segParaMMSS(ini.padraoSeg), "12:30")}</td><td>${inp("final", "padraoSeg", T.segParaMMSS(fim.padraoSeg), "10:45")}</td><td class="num">${T.fmt(sc.padrao.pts)}</td></tr>
+    <tr><td><b>Repetições que faltaram</b><span class="sub">só se chegou a 20:00 sem terminar (+5 s cada)</span></td><td>${inp("inicial", "padraoFaltou", ini.padraoFaltou, "0")}</td><td>${inp("final", "padraoFaltou", fim.padraoFaltou, "0")}</td><td></td></tr>
+    <tr><td><b>Cintura (cm)</b></td><td>${inp("inicial", "cintura", ini.cintura)}</td><td>${inp("final", "cintura", fim.cintura)}</td><td class="num">${T.fmt(sc.cintura.pts)}</td></tr>
+    <tr><td><b>Peso (kg)</b><span class="sub">não pontua</span></td><td>${inp("inicial", "peso", ini.peso)}</td><td>${inp("final", "peso", fim.peso)}</td><td></td></tr>`;
+  modal(`<div class="modal-h"><div><p class="eyebrow">Categoria ${T.CATEGORIAS[c].nome}</p><h2>${T.esc(p.nome)}</h2></div><button class="x" data-close aria-label="Fechar">×</button></div>
+  <form id="fa"><div class="tw avform"><table><thead><tr><th>Teste</th><th>Dia 1</th><th>Dia ${S.cfg.dias}</th><th class="num">Pontos</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="chips mt"><label class="small"><input type="checkbox" name="inicial.travado" ${ini.travado ? "checked" : ""}> Dia 1 conferido (o participante não edita mais)</label>
+  <label class="small"><input type="checkbox" name="final.travado" ${fim.travado ? "checked" : ""}> Dia ${S.cfg.dias} conferido</label></div>
+  ${ini.por === "participante" || fim.por === "participante" ? `<p class="small muted">Há resultados lançados pelo próprio participante. Confira com o vídeo antes de marcar como conferido.</p>` : ""}
+  <div class="acts mt"><button class="btn sec" type="button" data-close>Cancelar</button><button class="btn" type="submit">Salvar</button></div></form>`, m => {
+    m.querySelector("#fa").addEventListener("submit", async e => {
+      e.preventDefault();
+      const novo = JSON.parse(JSON.stringify(av));
+      ["inicial", "final"].forEach(q => { novo[q] = novo[q] || {}; });
+      e.target.querySelectorAll("input[name]").forEach(i => {
+        const [q, k] = i.name.split(".");
+        if (k === "travado") { novo[q].travado = i.checked; return; }
+        const v = k === "padraoSeg" ? T.mmssParaSeg(i.value) : T.num(String(i.value).replace(",", "."));
+        if (v == null) delete novo[q][k]; else novo[q][k] = v;
+      });
+      ["inicial", "final"].forEach(q => { novo[q].conferidoPor = S.nome; novo[q].em = new Date().toISOString(); });
+      try { await salvarP({ ...p, avaliacoes: novo }); fechar(); toast("Testes salvos."); } catch (err) { console.error(err); toast("Não foi possível salvar."); }
+    });
+  });
+}
+
+// ---------- RANKING ----------
+function rank() {
+  const r = T.ranking(S.parts, S.checks, S.cfg);
+  const lista = r.filter(x => S.rankCat === "todas" || (x.p.categoria || "A") === S.rankCat);
+  const cats = [["todas", "Geral"], ["A", "Livre"], ["B", "Adaptada"], ["C", "60+"]];
+  let h = `<div class="between" style="margin-bottom:12px"><h2>Ranking</h2><div class="acts"><div class="chips">${cats.map(([k, n]) => `<button class="chipbtn" data-c="${k}" aria-pressed="${S.rankCat === k}">${n}</button>`).join("")}</div><button class="btn sec sm" id="csvR">Exportar CSV</button></div></div>
+  <p class="small muted">Máximo de ${T.maxPontos(S.cfg)} pontos. Desempate: desafios, depois testes.</p>
+  <div class="tw"><table><thead><tr><th class="num">#</th><th>Participante</th><th>Categoria</th><th class="num">Treinos</th><th class="num">Semanas</th><th class="num">Desafios</th><th class="num">Testes</th><th class="num">Padrão</th><th class="num">Cintura</th><th class="num">Total</th></tr></thead><tbody>`;
+  lista.forEach((x, i) => { const s = x.s;
+    h += `<tr><td class="num">${i + 1}</td><td><b>${T.esc(x.p.nome)}</b><span class="sub">${T.esc(x.p.modalidade || "")}</span></td><td>${T.CATEGORIAS[x.p.categoria || "A"].nome}</td><td class="num">${s.treinos.n} · ${T.fmt(s.treinos.pts)}</td><td class="num">${T.fmt(s.semanas.pts)}</td><td class="num">${s.desafios.n} · ${T.fmt(s.desafios.pts)}</td><td class="num">${T.fmt(s.testes.pts)}</td><td class="num">${T.fmt(s.padrao.pts)}</td><td class="num">${T.fmt(s.cintura.pts)}</td><td class="num"><b>${T.fmt(s.total)}</b></td></tr>`; });
+  if (!lista.length) h += `<tr><td colspan="10" class="muted">Nenhum participante ativo.</td></tr>`;
+  h += `</tbody></table></div>`;
+  $("view").innerHTML = h;
+  document.querySelectorAll("[data-c]").forEach(b => b.addEventListener("click", () => { S.rankCat = b.dataset.c; rank(); }));
+  $("csvR").addEventListener("click", () => baixar("transform21-ranking.csv", [["Posição", "Nome", "Categoria", "Modalidade", "Treinos", "Pts treinos", "Pts semanas", "Desafios", "Pts desafios", "Pts testes", "Pts treino padrão", "Pts cintura", "Total"],
+    ...lista.map((x, i) => [i + 1, x.p.nome, T.CATEGORIAS[x.p.categoria || "A"].nome, x.p.modalidade, x.s.treinos.n, T.fmt(x.s.treinos.pts), x.s.semanas.pts, x.s.desafios.n, x.s.desafios.pts, T.fmt(x.s.testes.pts), T.fmt(x.s.padrao.pts), T.fmt(x.s.cintura.pts), T.fmt(x.s.total)])]));
+}
+
+// ---------- DESAFIOS ----------
+function desafios() {
+  let h = `<div class="between" style="margin-bottom:8px"><h2>Desafios diários</h2><button class="btn" id="salvarD" type="button">Salvar desafios</button></div>
+  <p class="small muted">O participante vê o desafio no dia dele. Edite à vontade; vale para todos.</p><div id="dl">`;
+  S.cfg.desafios.forEach(d => { h += `<div class="desafio-row"><b>${d.dia}</b><label class="lb">Título<input class="inp" data-dt="${d.dia}" value="${T.esc(d.titulo)}"></label><label class="lb">Descrição<textarea class="inp" data-dd="${d.dia}" style="min-height:60px">${T.esc(d.desc)}</textarea></label></div>`; });
+  h += `</div>`;
+  $("view").innerHTML = h;
+  $("salvarD").addEventListener("click", async () => {
+    const lista = S.cfg.desafios.map(d => ({ dia: d.dia, titulo: document.querySelector(`[data-dt="${d.dia}"]`).value.trim(), desc: document.querySelector(`[data-dd="${d.dia}"]`).value.trim() }));
+    try { S.cfg = { ...S.cfg, desafios: lista }; await T.salvarConfig(S.cfg); toast("Desafios salvos."); } catch (e) { console.error(e); toast("Não foi possível salvar."); }
+  });
+}
+
+// ---------- CONFIGURAÇÕES (só administrador) ----------
+function config() {
+  if (!admin()) { $("view").innerHTML = `<p class="muted">Só o administrador altera as configurações.</p>`; return; }
+  const c = S.cfg, P = c.pontos;
+  const n = (name, v, lbl, step = "1") => `<label class="lb">${lbl}<input class="inp" name="${name}" type="number" step="${step}" value="${v ?? ""}"></label>`;
+  let h = `<form id="fc" class="stack">
+  <div class="card"><h3>Datas e treinos</h3><div class="row mt-s">
+    <label class="lb">Dia 1<input class="inp" name="inicio" type="date" value="${c.inicio}"></label>
+    ${n("dias", c.dias, "Duração (dias)")}
+    <label class="lb">Encerramento e premiação<input class="inp" name="encerramento" type="date" value="${c.encerramento}"></label>
+    ${n("treinosPrevistos", c.treinosPrevistos, "Treinos previstos no total")}
+    ${n("treinosPorSemana", c.treinosPorSemana, "Treinos por semana (semana completa)")}
+  </div></div>
+  <div class="card"><h3>Regras de uso</h3><div class="row mt-s">
+    <label class="lb">Validação dos check-ins<select class="inp" name="validacao"><option value="automatica" ${c.validacao === "automatica" ? "selected" : ""}>Automática (conta na hora, equipe pode invalidar)</option><option value="manual" ${c.validacao === "manual" ? "selected" : ""}>Manual (equipe aprova cada um)</option></select></label>
+    <label class="lb">Ranking para os participantes<select class="inp" name="rankingVisivel"><option value="1" ${c.rankingVisivel ? "selected" : ""}>Visível</option><option value="0" ${!c.rankingVisivel ? "selected" : ""}>Escondido</option></select></label>
+    <label class="lb">Participante lança os próprios testes<select class="inp" name="autoavaliacao"><option value="1" ${c.autoavaliacao ? "selected" : ""}>Sim (equipe confere)</option><option value="0" ${!c.autoavaliacao ? "selected" : ""}>Não (só a equipe)</option></select></label>
+  </div><div class="row mt-s">
+    <label class="lb">Link do app de treino<input class="inp" name="linkApp" value="${T.esc(c.linkApp)}"></label>
+    <label class="lb">Link do grupo (vai na mensagem de acesso)<input class="inp" name="grupo" value="${T.esc(c.grupo || "")}"></label>
+  </div></div>
+  <div class="card"><h3>Valores e pagamento</h3><div class="row mt-s">
+    ${n("valores.aluno", c.valores?.aluno ?? 60, "Valor alunos e pacientes (R$)", "0.01")}
+    ${n("valores.novo", c.valores?.novo ?? 160, "Valor novos (R$)", "0.01")}
+    <label class="lb">Link de pagamento alunos/pacientes<input class="inp" name="linkPagamento.aluno" value="${T.esc(c.linkPagamento?.aluno || "")}"></label>
+    <label class="lb">Link de pagamento novos<input class="inp" name="linkPagamento.novo" value="${T.esc(c.linkPagamento?.novo || "")}"></label>
+  </div></div>
+  <div class="card"><h3>Pontuação</h3><p class="small muted" style="margin:4px 0 0">Total máximo atual: <b id="maxP">${T.maxPontos(c)}</b> pontos.</p><div class="row mt-s">
+    ${n("pontos.treinos", P.treinos, "Treinos (total)")}${n("pontos.semana", P.semana, "Por semana completa")}${n("pontos.desafio", P.desafio, "Por desafio")}
+    ${n("pontos.testePorPct", P.testePorPct, "Testes: pontos por 1%", "0.1")}${n("pontos.testeTeto", P.testeTeto, "Testes: teto de melhora (%)")}
+    ${n("pontos.padraoPorPct", P.padraoPorPct, "Treino padrão: pontos por 1%", "0.1")}${n("pontos.padraoTeto", P.padraoTeto, "Treino padrão: teto (%)")}
+    ${n("pontos.cinturaPorCm", P.cinturaPorCm, "Cintura: pontos por cm", "0.1")}${n("pontos.cinturaTeto", P.cinturaTeto, "Cintura: teto (cm)")}
+  </div></div>
+  <div class="acts"><button class="btn" type="submit">Salvar configurações</button></div></form>
+
+  <div class="card mt"><div class="between"><h3>Equipe (treinadores)</h3><button class="btn sec sm" id="addEq" type="button">+ Treinador</button></div>
+  <p class="small muted" style="margin:6px 0 0">Cada treinador entra no painel com o próprio PIN. Treinadores gerenciam participantes, check-ins, testes e desafios; só o administrador muda configurações e exclui participantes.</p>
+  <div id="eq"></div></div>`;
+  $("view").innerHTML = h;
+
+  const fc = $("fc");
+  const ler = () => {
+    const o = JSON.parse(JSON.stringify(S.cfg)); o.pontos = { ...o.pontos }; o.valores = { ...(o.valores || {}) }; o.linkPagamento = { ...(o.linkPagamento || {}) };
+    new FormData(fc).forEach((v, k) => {
+      const nums = ["dias", "treinosPrevistos", "treinosPorSemana"];
+      if (k.includes(".")) { const [a, b] = k.split("."); o[a][b] = a === "linkPagamento" ? String(v).trim() : T.num(v); }
+      else if (nums.includes(k)) o[k] = T.num(v);
+      else if (k === "rankingVisivel" || k === "autoavaliacao") o[k] = v === "1";
+      else o[k] = String(v).trim();
+    });
+    return o;
+  };
+  fc.addEventListener("input", () => { try { $("maxP").textContent = T.maxPontos(ler()); } catch (e) {} });
+  fc.addEventListener("submit", async e => {
+    e.preventDefault();
+    const o = ler();
+    if (!o.inicio || !o.dias || !o.treinosPrevistos) { toast("Preencha data, duração e treinos previstos."); return; }
+    try { await T.salvarConfig(o); S.cfg = o; toast("Configurações salvas."); render(); } catch (err) { console.error(err); toast("Não foi possível salvar."); }
+  });
+  equipe();
+  $("addEq").addEventListener("click", () => { S.equipe.push({ id: "", nome: "", pin: "", ativo: true, _novo: true }); equipe(); });
+}
+function equipe() {
+  $("eq").innerHTML = S.equipe.map((m, i) => `<div class="eq-row" data-i="${i}">
+    <label class="lb">Nome<input class="inp" data-k="nome" value="${T.esc(m.nome)}"></label>
+    <label class="lb">PIN<input class="inp" data-k="pin" value="${T.esc(m.pin)}" inputmode="numeric"></label>
+    <label class="small"><input type="checkbox" data-k="ativo" ${m.ativo !== false ? "checked" : ""}> Ativo</label>
+    <div class="acts"><button class="btn sm" data-salvar="${i}">Salvar</button>${m.id ? `<button class="btn ghost sm" data-rem="${i}">Remover</button>` : ""}</div></div>`).join("") || `<p class="small muted">Nenhum treinador cadastrado.</p>`;
+  document.querySelectorAll("[data-salvar]").forEach(b => b.addEventListener("click", async () => {
+    const i = +b.dataset.salvar, row = document.querySelector(`.eq-row[data-i="${i}"]`);
+    const m = { ...S.equipe[i], nome: row.querySelector('[data-k="nome"]').value.trim(), pin: row.querySelector('[data-k="pin"]').value.trim(), ativo: row.querySelector('[data-k="ativo"]').checked };
+    delete m._novo;
+    if (!m.nome || m.pin.length < 4) { toast("Nome e PIN com pelo menos 4 dígitos."); return; }
+    if (m.pin === T.ADMIN_SENHA || S.equipe.some((x, j) => j !== i && String(x.pin) === m.pin)) { toast("Esse PIN já está em uso."); return; }
+    try { S.equipe[i] = await T.salvarMembro(m); equipe(); toast("Treinador salvo."); } catch (e) { console.error(e); toast("Não foi possível salvar."); }
+  }));
+  document.querySelectorAll("[data-rem]").forEach(b => b.addEventListener("click", async () => {
+    const i = +b.dataset.rem;
+    if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Confirmar"; return; }
+    await T.excluirMembro(S.equipe[i].id); S.equipe.splice(i, 1); equipe(); toast("Treinador removido.");
+  }));
+}
+</script>
+</body>
+</html>
