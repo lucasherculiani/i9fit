@@ -111,13 +111,21 @@ export const CONFIG_PADRAO = {
   autoavaliacao: true,          // participante pode lançar os próprios testes (a equipe pode corrigir)
   linkApp: "https://www.i9treino.com.br/",
   grupo: "",
-  valores: { aluno: 60, novo: 160 },
-  linkPagamento: { aluno: "", novo: "" },
+  // alunos e pacientes só fazem a inscrição; novos pagam conforme a modalidade
+  valores: { online: 60, presencial: 160 },
+  linkPagamento: { online: "", presencial: "" },
   pontos: PONTOS_PADRAO,
   desafios: DESAFIOS_PADRAO
 };
 
 /** Sugere a categoria pelo que a pessoa informou na inscrição. A equipe confirma. */
+export const pagaInscricao = p => p.perfil !== "aluno";
+export const ehPresencial = p => /presencial/i.test(p.modalidade || "");
+/** Valor da inscrição: 0 para aluno/paciente; online ou presencial para quem é novo. */
+export function valorInscricao(p, cfg) {
+  if (!pagaInscricao(p)) return 0;
+  return ehPresencial(p) ? cfg.valores.presencial : cfg.valores.online;
+}
 export function sugerirCategoria(idade, limitacao) {
   if (Number(idade) >= 60) return "C";
   if (limitacao) return "B";

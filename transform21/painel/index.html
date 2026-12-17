@@ -66,7 +66,7 @@ import * as T from "../assets/t21.js";
 const $ = id => document.getElementById(id);
 const S = { role: null, nome: "", membroId: "", cfg: null, parts: [], checks: [], equipe: [], tab: "part",
   f: { q: "", status: "", cat: "", mod: "", trein: "" }, dia: null, soPend: false, rankCat: "todas" };
-const STATUS = { inscrito: ["Aguardando pagamento", "warn"], ativo: ["Ativo", "ok"], "lista-espera": ["Lista de espera", "pur"], cancelado: ["Cancelado", "red"] };
+const STATUS = { inscrito: ["A confirmar", "warn"], ativo: ["Ativo", "ok"], "lista-espera": ["Lista de espera", "pur"], cancelado: ["Cancelado", "red"] };
 
 function toast(m) { const t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
 const admin = () => S.role === "admin";
@@ -127,7 +127,7 @@ function stats() {
   const pend = S.checks.filter(c => c.status === "pendente").length;
   $("stats").innerHTML = `
     <div class="stat"><small>Ativos</small><b>${at.length}</b><em>de ${p.filter(x => x.status !== "cancelado").length} inscritos</em></div>
-    <div class="stat"><small>Aguardando pagamento</small><b>${p.filter(x => x.status === "inscrito").length}</b></div>
+    <div class="stat"><small>A confirmar</small><b>${p.filter(x => x.status === "inscrito").length}</b><em>${p.filter(x => x.status === "inscrito" && T.pagaInscricao(x)).length} pagamentos</em></div>
     <div class="stat"><small>${d < 1 ? "Começa em" : d > S.cfg.dias ? "Desafio" : "Dia de hoje"}</small><b>${d < 1 ? 1 - d : d > S.cfg.dias ? "fim" : d}</b><em>${d < 1 ? "dias" : d > S.cfg.dias ? "" : "treinos hoje: " + hojeCk}</em></div>
     <div class="stat"><small>Check-ins pendentes</small><b>${pend}</b></div>`;
 }
@@ -144,16 +144,16 @@ function escFechar(e) { if (e.key === "Escape") fechar(); }
 function fechar() { $("modalRoot").innerHTML = ""; document.removeEventListener("keydown", escFechar); }
 const nomeTreinador = id => (S.equipe.find(x => x.id === id) || {}).nome || "";
 const meus = p => !S.f.trein || (S.f.trein === "meus" ? p.treinador === S.membroId : p.treinador === S.f.trein);
-const valorDe = p => p.valor || (p.perfil === "aluno" ? S.cfg.valores?.aluno : S.cfg.valores?.novo) || "";
+const valorDe = p => (p.valor != null && p.valor !== "" ? p.valor : T.valorInscricao(p, S.cfg));
 const linkAcesso = p => `https://www.i9treino.com.br/transform21/acesso/?c=${p.id}`;
 
 function msgAcesso(p) {
   return `Olá, ${p.nome.split(" ")[0]}! Sua inscrição no TRANSFORM 21 está confirmada. 🔴\n\nSeu código de acesso: ${p.id}\nSua área: ${linkAcesso(p)}\n\nLá você marca o treino e o desafio de cada dia, lança seus testes e acompanha sua pontuação.${S.cfg.grupo ? `\n\nGrupo: ${S.cfg.grupo}` : ""}\n\nDia 03/01 abrimos o grupo e dia 04/01 começa. Bora!`;
 }
 function msgPagamento(p) {
-  const link = p.perfil === "aluno" ? S.cfg.linkPagamento?.aluno : S.cfg.linkPagamento?.novo;
+  const link = T.ehPresencial(p) ? S.cfg.linkPagamento?.presencial : S.cfg.linkPagamento?.online;
   const v = valorDe(p);
-  return `Olá, ${p.nome.split(" ")[0]}! Recebemos seu cadastro no TRANSFORM 21. 🔴\n\n${p.perfil === "aluno" ? "Como você já faz parte, sua inscrição tem condição especial: " : "Valor da inscrição: "}R$ ${v || "___"}\n${link ? "Link de pagamento: " + link : "Link de pagamento: ___"}\n\nAssim que o pagamento for confirmado, te envio seu código de acesso. Grupo no dia 03/01 e início no dia 04/01.`;
+  return `Olá, ${p.nome.split(" ")[0]}! Recebemos seu cadastro no TRANSFORM 21 (${p.modalidade || "online"}). 🔴\n\nValor da inscrição: R$ ${v || "___"}\nLink de pagamento: ${link || "___"}\n\nAssim que o pagamento for confirmado, te envio seu código de acesso. Grupo no dia 03/01 e início no dia 04/01.`;
 }
 
 // ---------- PARTICIPANTES ----------
@@ -182,10 +182,10 @@ function part() {
       <td><span class="badge ${st[1]}">${st[0]}</span></td>
       <td>${p.categoria ? T.CATEGORIAS[p.categoria].nome : `<span class="badge warn">definir${p.categoriaSugerida ? ": " + T.CATEGORIAS[p.categoriaSugerida].nome + "?" : ""}</span>`}${p.limitacao ? `<span class="sub">${T.esc(p.limitacao)}</span>` : ""}</td>
       <td>${T.esc(p.modalidade || "")}</td>
-      <td>${p.perfil === "aluno" ? T.esc(p.vinculo || "Aluno/paciente") : "Novo"}</td>
+      <td>${p.perfil === "aluno" ? T.esc(p.vinculo || "Aluno/paciente") + '<span class="sub">só inscrição</span>' : `Novo<span class="sub">R$ ${T.fmt(Number(valorDe(p)) || 0)}${p.pago ? " · pago" : ""}</span>`}</td>
       <td class="num">${p.status === "ativo" ? T.fmt(sc.total) : "—"}</td>
       <td><div class="acts">
-        ${p.status === "inscrito" ? `<a class="btn sec sm" href="${T.waLink(p.whatsapp, msgPagamento(p))}" target="_blank" rel="noopener">Enviar pagamento</a><button class="btn sm" data-ativar="${p.id}">Confirmar pagamento</button>` : ""}
+        ${p.status === "inscrito" ? (T.pagaInscricao(p) ? `<a class="btn sec sm" href="${T.waLink(p.whatsapp, msgPagamento(p))}" target="_blank" rel="noopener">Enviar pagamento</a><button class="btn sm" data-ativar="${p.id}">Confirmar pagamento</button>` : `<button class="btn sm" data-ativar="${p.id}">Confirmar inscrição</button>`) : ""}
         ${p.status === "ativo" ? `<a class="btn pur sm" href="${T.waLink(p.whatsapp, msgAcesso(p))}" target="_blank" rel="noopener">Enviar acesso</a>` : ""}
         <button class="btn ghost sm" data-edit="${p.id}">Editar</button></div></td></tr>`;
   });
@@ -201,8 +201,9 @@ function part() {
   document.querySelectorAll("[data-ativar]").forEach(b => b.addEventListener("click", async () => {
     const p = S.parts.find(x => x.id === b.dataset.ativar);
     if (!p.categoria) { toast("Defina a categoria antes de confirmar."); editar(p); return; }
-    await salvarP({ ...p, status: "ativo", pago: true, pagoEm: new Date().toISOString() });
-    toast("Pagamento confirmado. Envie o acesso pelo WhatsApp.");
+    const pago = T.pagaInscricao(p) ? { pago: true, pagoEm: new Date().toISOString() } : {};
+    await salvarP({ ...p, ...pago, status: "ativo", confirmadoEm: new Date().toISOString() });
+    toast(T.pagaInscricao(p) ? "Pagamento confirmado. Envie o acesso pelo WhatsApp." : "Inscrição confirmada. Envie o acesso pelo WhatsApp.");
   }));
 }
 
@@ -226,7 +227,7 @@ function editar(p) {
     <div class="row"><label class="lb">Categoria<select class="inp" name="categoria">${opt("", p.categoria || p.categoriaSugerida || "", "Definir…")}${Object.entries(T.CATEGORIAS).map(([k, v]) => opt(k, p.categoria || p.categoriaSugerida, v.nome + (!p.categoria && p.categoriaSugerida === k ? " (sugerida)" : ""))).join("")}</select></label>
       <label class="lb">Objetivo<input class="inp" name="objetivo" value="${T.esc(p.objetivo || "")}"></label></div>
     <div class="row"><label class="lb">Status<select class="inp" name="status">${Object.entries(STATUS).map(([k, v]) => opt(k, p.status, v[0])).join("")}</select></label>
-      <label class="lb">Valor (R$)<input class="inp" name="valor" inputmode="decimal" value="${T.esc(p.valor ?? valorDe(p))}"></label>
+      <label class="lb">Valor diferente da tabela (R$)<input class="inp" name="valor" inputmode="decimal" value="${T.esc(p.valor ?? "")}" placeholder="Tabela: R$ ${T.fmt(T.valorInscricao(p, S.cfg))}"></label>
       <label class="lb">Treinador responsável<select class="inp" name="treinador">${opt("", p.treinador || "", "—")}${S.equipe.map(m => opt(m.id, p.treinador, m.nome)).join("")}</select></label></div>
     <div class="row"><label class="lb">Idade<input class="inp" name="idade" inputmode="numeric" value="${T.esc(p.idade ?? "")}"></label><label class="lb">Dor, lesão ou limitação informada<input class="inp" name="limitacao" value="${T.esc(p.limitacao || "")}" placeholder="Nenhuma"></label></div>
     <label class="lb">Observações (lesões, restrições, combinados)<textarea class="inp" name="obs">${T.esc(p.obs || "")}</textarea></label>
@@ -241,7 +242,8 @@ function editar(p) {
       if (fd.nome.trim().length < 3 || T.soDigitos(fd.whatsapp).length < 10) { $("fpErr").textContent = "Preencha nome e WhatsApp com DDD."; return; }
       if (fd.status === "ativo" && !fd.categoria) { $("fpErr").textContent = "Defina a categoria para ativar."; return; }
       const reg = { ...p, ...fd, nome: fd.nome.trim(), whatsapp: T.soDigitos(fd.whatsapp), valor: T.num(String(fd.valor).replace(",", ".")), idade: T.num(fd.idade) };
-      if (reg.status === "ativo" && !p.pago) { reg.pago = true; reg.pagoEm = new Date().toISOString(); }
+      if (reg.status === "ativo" && !p.pago && T.pagaInscricao(reg)) { reg.pago = true; reg.pagoEm = new Date().toISOString(); }
+      if (reg.valor == null) delete reg.valor;
       try { await salvarP(reg); fechar(); toast("Salvo."); } catch (err) { console.error(err); $("fpErr").textContent = "Não foi possível salvar."; }
     });
     const del = m.querySelector("#del");
@@ -260,8 +262,8 @@ function baixar(nome, linhas) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function csvParticipantes() {
-  baixar("transform21-participantes.csv", [["Código", "Nome", "WhatsApp", "Cidade", "Status", "Categoria", "Modalidade", "Perfil", "Vínculo", "Objetivo", "Valor", "Treinador", "Observações", "Inscrito em"],
-    ...S.parts.map(p => [p.id, p.nome, T.telBR(p.whatsapp), p.cidade, (STATUS[p.status] || [p.status])[0], p.categoria ? T.CATEGORIAS[p.categoria].nome : "", p.modalidade, p.perfil === "aluno" ? "Aluno/paciente" : "Novo", p.vinculo, p.objetivo, p.valor ?? valorDe(p), nomeTreinador(p.treinador), p.obs, (p.criadoEm || "").slice(0, 10)])]);
+  baixar("transform21-participantes.csv", [["Código", "Nome", "WhatsApp", "Cidade", "Status", "Categoria", "Modalidade", "Perfil", "Vínculo", "Objetivo", "Valor", "Pago", "Treinador", "Observações", "Inscrito em"],
+    ...S.parts.map(p => [p.id, p.nome, T.telBR(p.whatsapp), p.cidade, (STATUS[p.status] || [p.status])[0], p.categoria ? T.CATEGORIAS[p.categoria].nome : "", p.modalidade, p.perfil === "aluno" ? "Aluno/paciente" : "Novo", p.vinculo, p.objetivo, valorDe(p), p.pago ? "sim" : (T.pagaInscricao(p) ? "não" : "não se aplica"), nomeTreinador(p.treinador), p.obs, (p.criadoEm || "").slice(0, 10)])]);
 }
 
 // ---------- CHECK-INS ----------
@@ -408,11 +410,11 @@ function config() {
     <label class="lb">Link do app de treino<input class="inp" name="linkApp" value="${T.esc(c.linkApp)}"></label>
     <label class="lb">Link do grupo (vai na mensagem de acesso)<input class="inp" name="grupo" value="${T.esc(c.grupo || "")}"></label>
   </div></div>
-  <div class="card"><h3>Valores e pagamento</h3><div class="row mt-s">
-    ${n("valores.aluno", c.valores?.aluno ?? 60, "Valor alunos e pacientes (R$)", "0.01")}
-    ${n("valores.novo", c.valores?.novo ?? 160, "Valor novos (R$)", "0.01")}
-    <label class="lb">Link de pagamento alunos/pacientes<input class="inp" name="linkPagamento.aluno" value="${T.esc(c.linkPagamento?.aluno || "")}"></label>
-    <label class="lb">Link de pagamento novos<input class="inp" name="linkPagamento.novo" value="${T.esc(c.linkPagamento?.novo || "")}"></label>
+  <div class="card"><h3>Valores e pagamento</h3><p class="small muted" style="margin:4px 0 0">Alunos i9Treino e pacientes da Érica só fazem a inscrição. Quem é novo paga conforme a modalidade.</p><div class="row mt-s">
+    ${n("valores.online", c.valores?.online ?? 60, "Novos online (R$)", "0.01")}
+    ${n("valores.presencial", c.valores?.presencial ?? 160, "Novos presencial em Marília (R$)", "0.01")}
+    <label class="lb">Link de pagamento online<input class="inp" name="linkPagamento.online" value="${T.esc(c.linkPagamento?.online || "")}"></label>
+    <label class="lb">Link de pagamento presencial<input class="inp" name="linkPagamento.presencial" value="${T.esc(c.linkPagamento?.presencial || "")}"></label>
   </div></div>
   <div class="card"><h3>Pontuação</h3><p class="small muted" style="margin:4px 0 0">Total máximo atual: <b id="maxP">${T.maxPontos(c)}</b> pontos.</p><div class="row mt-s">
     ${n("pontos.treinos", P.treinos, "Treinos (total)")}${n("pontos.semana", P.semana, "Por semana completa")}${n("pontos.desafio", P.desafio, "Por desafio")}

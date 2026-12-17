@@ -169,6 +169,10 @@ h2 .p { color: var(--purple-soft); }
 .price-card .val { font-family: var(--display); font-size: clamp(64px, 14vw, 96px); line-height: 1; margin: 6px 0; }
 .price-card .val small { font-size: .4em; vertical-align: top; margin-right: 4px; }
 .price-card .once { font-size: 14px; color: var(--muted); }
+.prices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.prices > div { background: var(--bg); border: 1px solid var(--line); border-radius: 16px; padding: 18px 12px; min-width: 0; }
+.prices .mod { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--purple-soft); }
+@media (max-width: 420px) { .prices { grid-template-columns: 1fr; } }
 .special { margin: 22px auto 0; max-width: 520px; padding: 16px 18px; border-radius: 14px; background: rgba(138,61,255,.14); border: 1px dashed rgba(183,148,255,.6); font-size: 15px; }
 .special b { color: var(--purple-soft); }
 .price-card ul { list-style: none; padding: 0; margin: 24px auto 26px; display: grid; gap: 8px; max-width: 420px; text-align: left; }
@@ -359,7 +363,7 @@ footer a { color: var(--fg); }
     <p class="eyebrow">Como funciona</p>
     <h2>Do cadastro ao <span class="p">dia 25</span>.</h2>
     <ol class="timeline">
-      <li><span class="d">02/01</span><div><h3>Inscrição</h3><p>Cadastro nesta página até 02/01. O valor e o link de pagamento chegam no seu WhatsApp.</p></div></li>
+      <li><span class="d">02/01</span><div><h3>Inscrição</h3><p>Cadastro nesta página até 02/01. A confirmação (e, para quem é novo, o link de pagamento) chega no seu WhatsApp.</p></div></li>
       <li><span class="d">03/01</span><div><h3>Boas-vindas</h3><p>Você entra no grupo e recebe todas as orientações para começar.</p></div></li>
       <li><span class="d">04/01</span><div><h3>Dia 1</h3><p>Treino liberado no app, primeiro desafio no grupo. Começou.</p></div></li>
       <li><span class="d">25/01</span><div><h3>Encerramento</h3><p>Fechamento do desafio e premiação dos destaques.</p></div></li>
@@ -393,10 +397,12 @@ footer a { color: var(--fg); }
     <p class="eyebrow">Investimento</p>
     <h2>21 dias de treino + nutrição + <span class="p">desafios</span>.</h2>
     <div class="price-card">
-      <div class="from">Inscrição única</div>
-      <div class="val"><small>R$</small>160</div>
-      <div class="once">para os 21 dias do desafio</div>
-      <div class="special">Já é <b>aluno(a) i9Treino</b> ou <b>paciente da nutri Érica</b>? Você tem condição especial. Escolha "Já sou aluno(a) ou paciente" no cadastro e receba o seu valor no WhatsApp.</div>
+      <div class="from">Inscrição única para os 21 dias</div>
+      <div class="prices">
+        <div><span class="mod">Online</span><div class="val"><small>R$</small>60</div><div class="once">de qualquer cidade, pelo app</div></div>
+        <div><span class="mod">Presencial</span><div class="val"><small>R$</small>160</div><div class="once">treinando em Marília/SP</div></div>
+      </div>
+      <div class="special">Já é <b>aluno(a) i9Treino</b> ou <b>paciente da nutri Érica</b>? É só fazer a inscrição: escolha "Já sou aluno(a) ou paciente" no cadastro.</div>
       <ul>
         <li>Protocolo de 21 dias no app i9Treino</li>
         <li>Orientação nutricional com a Érica Debiazi</li>
@@ -413,7 +419,7 @@ footer a { color: var(--fg); }
   <div class="wrap narrow">
     <p class="eyebrow">Inscrição</p>
     <h2>Garanta seu lugar no <span class="r">Transform 21</span>.</h2>
-    <p class="lead">Preencha em 1 minuto. Ao enviar, o WhatsApp abre com seus dados prontos: é só tocar em enviar para receber o valor e o link de pagamento.</p>
+    <p class="lead">Preencha em 1 minuto. Ao enviar, o WhatsApp abre com seus dados prontos: é só tocar em enviar para receber a confirmação da inscrição.</p>
 
     <form id="form" novalidate>
       <div class="field">
@@ -434,8 +440,8 @@ footer a { color: var(--fg); }
       <fieldset>
         <legend>Você já faz parte?</legend>
         <div class="opts">
-          <label class="opt"><input type="radio" name="perfil" id="perfil-aluno" value="aluno"><span>Já sou aluno(a) ou paciente<small>Condição especial</small></span></label>
-          <label class="opt"><input type="radio" name="perfil" id="perfil-novo" value="novo"><span>Quero fazer parte<small>Primeira vez com a gente</small></span></label>
+          <label class="opt"><input type="radio" name="perfil" id="perfil-aluno" value="aluno"><span>Já sou aluno(a) ou paciente<small>É só fazer a inscrição</small></span></label>
+          <label class="opt"><input type="radio" name="perfil" id="perfil-novo" value="novo"><span>Quero fazer parte<small>Online R$ 60 · presencial R$ 160</small></span></label>
         </div>
       </fieldset>
 
@@ -477,14 +483,14 @@ footer a { color: var(--fg); }
         </select>
       </div>
 
-      <label class="consent" for="consent"><input type="checkbox" id="consent"> Autorizo o contato pelo WhatsApp para receber o valor e o link de pagamento do TRANSFORM 21.</label>
+      <label class="consent" for="consent"><input type="checkbox" id="consent"> Autorizo o contato pelo WhatsApp sobre a minha inscrição no TRANSFORM 21.</label>
       <p class="err" id="err" role="alert"></p>
       <button class="btn block" type="submit" id="submitBtn">Enviar cadastro pelo WhatsApp →</button>
     </form>
 
     <div class="done" id="done">
       <h3>Quase lá!</h3>
-      <p>Se o WhatsApp não abriu sozinho, toque no botão abaixo e envie a mensagem. O valor e o link de pagamento chegam por lá.</p>
+      <p>Se o WhatsApp não abriu sozinho, toque no botão abaixo e envie a mensagem. A confirmação da inscrição chega por lá.</p>
       <a class="btn" id="waLink" href="https://wa.me/5514991042051" target="_blank" rel="noopener">Abrir WhatsApp</a>
     </div>
   </div>
@@ -499,7 +505,7 @@ footer a { color: var(--fg); }
       <details><summary>Não tenho academia. Dá para participar?</summary><p>Dá. Na modalidade online você treina em casa, pelo app i9Treino. Quem é de Marília pode escolher o presencial.</p></details>
       <details><summary>Sou de outra cidade. Posso entrar?</summary><p>Pode. O treino é no app, a nutrição e os desafios acontecem no grupo. Você participa de onde estiver.</p></details>
       <details><summary>Vou ter que fazer dieta restritiva?</summary><p>Não. A orientação nutricional é comportamental, com a nutricionista Érica Debiazi: sem dieta da moda, sem detox e sem terrorismo nutricional.</p></details>
-      <details><summary>Como funciona o pagamento?</summary><p>Depois do cadastro, você recebe no WhatsApp o valor da sua inscrição e o link de pagamento. A vaga é confirmada após o pagamento.</p></details>
+      <details><summary>Quanto custa e como pago?</summary><p>Online, R$ 60. Presencial em Marília, R$ 160. Depois do cadastro, você recebe no WhatsApp o link de pagamento e a vaga é confirmada após o pagamento. Quem já é aluno(a) i9Treino ou paciente da nutri Érica só faz a inscrição.</p></details>
       <details><summary>Como funciona a premiação?</summary><p>Os destaques do desafio são premiados no encerramento, dia 25/01. Os critérios e os prêmios são apresentados no grupo de boas-vindas, dia 03/01.</p></details>
       <details><summary>Tenho lesão ou alguma condição de saúde. Posso participar?</summary><p>Conte no WhatsApp ao fazer a inscrição para o treino ser adaptado. Em caso de condição de saúde, converse também com o seu médico antes de começar.</p></details>
       <details><summary>Até quando posso me inscrever?</summary><p>Até 02/01. No dia 03/01 o grupo é aberto e no dia 04/01 o desafio começa.</p></details>

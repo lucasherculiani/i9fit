@@ -119,7 +119,7 @@ function render() {
 function hoje() {
   const cfg = S.cfg, d = dia(), sc = score(), max = T.maxPontos(cfg);
   let h = "";
-  if (!ativo()) h += `<div class="note red" style="margin-bottom:14px">Sua inscrição está aguardando a confirmação do pagamento. Assim que for confirmada, os check-ins são liberados. Dúvidas? <a href="${T.waLink(T.WHATS, "Olá! Sou " + S.p.nome + " e quero confirmar minha inscrição no TRANSFORM 21.")}" target="_blank" rel="noopener">Fale no WhatsApp</a>.</div>`;
+  if (!ativo()) h += `<div class="note red" style="margin-bottom:14px">Sua inscrição ainda está sendo confirmada pela equipe. Assim que for confirmada, os check-ins são liberados. Dúvidas? <a href="${T.waLink(T.WHATS, "Olá! Sou " + S.p.nome + " e quero confirmar minha inscrição no TRANSFORM 21.")}" target="_blank" rel="noopener">Fale no WhatsApp</a>.</div>`;
 
   const catNome = T.CATEGORIAS[cat()].nome;
   h += `<div class="hero-day"><div><p class="eyebrow">Olá, ${T.esc(S.p.nome.split(" ")[0])}</p>`;
