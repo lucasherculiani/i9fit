@@ -4,7 +4,7 @@
    Dados: Firebase Firestore (com cache offline) ou modo local
    ========================================================= */
 'use strict';
-const VERSAO = '1.4.0';
+const VERSAO = '1.4.1';
 
 /* ---------------- Utilidades ---------------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1866,7 +1866,8 @@ const salvarItin = () => localStorage.setItem('db_itin', JSON.stringify(itin));
 const origemItin = () => (itin.origem || '').trim() || ((cfg().endereco || '').trim() ? [cfg().endereco, cfg().cidade].filter(Boolean).join(', ') : ORIGEM_PADRAO);
 const comCidade = e => {
   const s = String(e || '').trim();
-  return /mar[ií]lia|\b[A-Z]{2}\b\s*$|-\s*[A-Z]{2}\b/i.test(s) ? s : `${s}, ${cfg().cidade || 'Marília - SP'}`;
+  const temCidade = /mar[ií]lia/i.test(s) || /[-,]\s*[A-Z]{2}\s*$/.test(s) || /\b(SP|PR|MG|RJ|MS|GO)\b/.test(s);
+  return temCidade ? s : `${s}, ${cfg().cidade || 'Marília - SP'}`;
 };
 
 function urlMaps(pontos) {
@@ -1989,10 +1990,12 @@ function pgItinerario(el) {
         <button class="btn" id="itLimpar">${ico('trash')} Limpar paradas</button>
       </div>
       <div id="itRotas" style="margin-top:14px"></div>
+      <div class="it-mapa"><iframe id="itMapa" title="Mapa da rota" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <p class="small muted" style="margin-top:6px">O mapa mostra como o Google entendeu cada endereço. Se algum ponto cair no lugar errado, clique no endereço da parada e acrescente o bairro ou o número.</p>
       ${!(cfg().mapsConta || '').trim() ? `<p class="note small" style="margin-top:10px">Para o Google Maps abrir já na sua conta, coloque o seu e-mail do Google em <a href="#config">Configurações</a> › "Conta do Google para o Maps". Esse computador também precisa estar logado nessa conta do Google.</p>` : ''}
     </section>
   </div>`;
-  $('#itOrigem').oninput = e => { itin.origem = e.target.value; salvarItin(); renderRotas(); };
+  $('#itOrigem').oninput = e => { itin.origem = e.target.value; salvarItin(); renderRotas(); renderMapa(); };
   const add = () => {
     const linhas = $('#itNovo').value.split('\n').map(s => s.trim()).filter(Boolean);
     if (!linhas.length) return $('#itNovo').focus();
@@ -2002,12 +2005,26 @@ function pgItinerario(el) {
   $('#itAdd').onclick = add;
   $('#itNovo').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
   $('#itNovo').onpaste = () => setTimeout(() => { if ($('#itNovo').value.includes('\n')) add(); }, 0);
-  $('#itVoltar').onchange = e => { itin.voltar = e.target.checked; salvarItin(); renderRotas(); };
+  $('#itVoltar').onchange = e => { itin.voltar = e.target.checked; salvarItin(); renderRotas(); renderMapa(); };
   $('#itOrg').onclick = organizarItin;
   $('#itLimpar').onclick = async () => { if (itin.paradas.length && await confirmar('Limpar paradas', 'Tirar todas as paradas desta rota?', { ok: 'Limpar' })) { itin.paradas = []; salvarItin(); renderItin(); } };
   renderItin();
 }
-function renderItin() { renderPendItin(); renderParadas(); renderRotas(); }
+function renderItin() { renderPendItin(); renderParadas(); renderRotas(); renderMapa(); }
+let mapaTimer = null;
+function renderMapa() {
+  clearTimeout(mapaTimer);
+  mapaTimer = setTimeout(() => {
+    const fr = $('#itMapa'); if (!fr) return;
+    const enc = encodeURIComponent, origem = origemItin();
+    const destinos = itin.paradas.map(p => comCidade(p.endereco));
+    if (itin.voltar && destinos.length) destinos.push(origem);
+    const src = destinos.length
+      ? `https://maps.google.com/maps?saddr=${enc(origem)}&daddr=${destinos.map(enc).join('+to:')}&dirflg=d&hl=pt-BR&output=embed`
+      : `https://maps.google.com/maps?q=${enc(origem)}&z=14&hl=pt-BR&output=embed`;
+    if (fr.dataset.src !== src) { fr.dataset.src = src; fr.src = src; }
+  }, 500);
+}
 function renderPendItin() {
   const box = $('#itPend'); if (!box) return;
   const naRota = new Set(itin.paradas.map(p => p.vendaId).filter(Boolean));
@@ -2042,8 +2059,8 @@ function renderParadas() {
     const v = p.vendaId && Store.data.vendas[p.vendaId];
     const entregue = v && v.entregue === true;
     return `<li class="${entregue ? 'feita' : ''}">
-      <div class="it-txt"><b>${p.nome ? esc(p.nome) : esc(p.endereco)}</b>
-        ${p.nome ? `<span class="small muted">${esc(p.endereco)}</span>` : ''}
+      <div class="it-txt">${p.nome ? `<b>${esc(p.nome)}</b>` : ''}
+        <span class="it-end ${p.nome ? 'small' : 'b'}" data-ed="${i}" title="Clique para corrigir o endereço">${esc(p.endereco)} <span class="it-lapis">✎</span></span>
         ${p.itens ? `<span class="small">${esc(p.itens)}</span>` : ''}
         ${p.tel ? `<span class="small muted">${esc(fmtPhone(p.tel))}</span>` : ''}</div>
       <div class="it-acoes">
@@ -2058,6 +2075,14 @@ function renderParadas() {
   $$('[data-dn]', box).forEach(b => b.onclick = () => mexe(+b.dataset.dn, +b.dataset.dn + 1));
   $$('[data-rm]', box).forEach(b => b.onclick = () => { itin.paradas.splice(+b.dataset.rm, 1); salvarItin(); renderItin(); });
   $$('[data-ent]', box).forEach(b => b.onclick = () => { marcarEntrega(b.dataset.ent, true); });
+  $$('[data-ed]', box).forEach(el => el.onclick = () => {
+    const i = +el.dataset.ed, inp = document.createElement('input');
+    inp.className = 'in'; inp.value = itin.paradas[i].endereco; inp.style.marginTop = '2px';
+    el.replaceWith(inp); inp.focus(); inp.select();
+    const ok = () => { const v = inp.value.trim(); if (v) itin.paradas[i].endereco = v; salvarItin(); renderItin(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') ok(); if (e.key === 'Escape') renderItin(); };
+    inp.onblur = ok;
+  });
 }
 function renderRotas() {
   const box = $('#itRotas'); if (!box) return;

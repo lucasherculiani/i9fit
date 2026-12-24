@@ -136,6 +136,11 @@ textarea.in{resize:vertical;min-height:64px}
 .it-lista li.feita .it-txt{opacity:.55;text-decoration:line-through}
 .it-txt{display:flex;flex-direction:column;gap:1px;min-width:0}
 .it-acoes{display:flex;gap:4px;flex-shrink:0;align-items:center}
+.it-mapa{margin-top:14px;border-radius:14px;overflow:hidden;border:1px solid var(--borda);background:#eef;height:420px}
+.it-mapa iframe{width:100%;height:100%;border:0;display:block}
+.it-end{cursor:text}.it-end:hover{text-decoration:underline dotted}
+.it-end.b{font-weight:600}
+.it-lapis{color:var(--cinza);font-size:12px;opacity:.7}
 .msg-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
 .msg-grid textarea{font-family:inherit;line-height:1.45}
 .pdv{display:grid;grid-template-columns:1fr 410px;gap:16px;align-items:start}

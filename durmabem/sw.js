@@ -2,7 +2,7 @@
    - Arquivos do sistema (html/js/css): busca a versão nova na internet; se não houver conexão, usa a cópia salva.
    - Bibliotecas, fontes e imagens: usa a cópia salva (não mudam).
    Para publicar atualização não precisa mexer aqui. */
-const CACHE = 'durmabem-v7';
+const CACHE = 'durmabem-v8';
 const ARQUIVOS = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest',
   'lib/jspdf.umd.min.js', 'lib/jspdf.plugin.autotable.min.js',
