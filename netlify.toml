@@ -3,3 +3,5 @@
 [build]
   publish = "cifras"
   functions = "netlify/functions"
+  # Só publica de novo quando o i9 Cifras muda (evita gastar créditos com mudanças em outras pastas)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- cifras netlify netlify.toml"
